@@ -121,7 +121,7 @@ def _self_test(full: bool, report: str | None) -> int:
 def main(argv=None) -> int:
     _fix_std_streams()
     argv = list(sys.argv if argv is None else argv)
-    ap = argparse.ArgumentParser(prog="Open Dubbing", add_help=True)
+    ap = argparse.ArgumentParser(prog="OpenDubbing", add_help=True)
     ap.add_argument("--version", action="store_true")
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--quick", action="store_true", help="with --self-test: only check ffmpeg and the window")

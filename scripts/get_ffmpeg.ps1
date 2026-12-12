@@ -33,10 +33,10 @@ if (-not $Force -and (Test-Path (Join-Path $Dest "ffmpeg.exe")) -and (Test-Path 
     exit 0
 }
 
-$headers = @{ "User-Agent" = "opendubbing-build" }
+$headers = @{ "User-Agent" = "open-dubbing-build" }
 if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
 
-$work = Join-Path ([IO.Path]::GetTempPath()) ("opendubbing-ffmpeg-" + [Guid]::NewGuid().ToString("N"))
+$work = Join-Path ([IO.Path]::GetTempPath()) ("open-dubbing-ffmpeg-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $work | Out-Null
 
 try {

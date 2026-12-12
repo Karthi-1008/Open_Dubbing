@@ -1,6 +1,6 @@
 """Render the app logo to packaging/icon.ico (exe icon) and docs/logo.png.
 
-The logo is drawn in code (src/opendubbing/gui/icons.py: app_logo), so the icon always matches
+The logo is drawn in code (src/open_dubbing/gui/icons.py: app_logo), so the icon always matches
 the app. Needs PySide6 and Pillow:  python scripts/make_icon.py
 """
 import io
@@ -16,7 +16,7 @@ from PIL import Image  # noqa: E402
 from PySide6.QtCore import QBuffer, QIODevice, QRectF  # noqa: E402
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter  # noqa: E402
 
-from opendubbing.gui import icons  # noqa: E402
+from open_dubbing.gui import icons  # noqa: E402
 
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 

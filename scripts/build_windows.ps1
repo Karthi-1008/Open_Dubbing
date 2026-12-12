@@ -74,8 +74,8 @@ if (-not $SkipTests) {
 }
 
 # ----------------------------------------------------------------------------- build
-$version = (& $py -c "import sys; sys.path.insert(0, 'src'); import opendubbing; print(opendubbing.__version__)").Trim()
-if ($LASTEXITCODE -ne 0 -or -not $version) { throw "Could not read the version from src\opendubbing\__init__.py" }
+$version = (& $py -c "import sys; sys.path.insert(0, 'src'); import open_dubbing; print(open_dubbing.__version__)").Trim()
+if ($LASTEXITCODE -ne 0 -or -not $version) { throw "Could not read the version from src\open_dubbing\__init__.py" }
 Write-Host "Open Dubbing $version"
 
 Step "Writing version info"
@@ -86,12 +86,12 @@ if (Test-Path "dist") { Remove-Item -Recurse -Force "dist" }
 Step "Building the single-file exe (this takes a few minutes)"
 Remove-Item Env:\OPEN_DUBBING_ONEDIR -ErrorAction SilentlyContinue
 Run $py @("-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN",
-          "--workpath", "build\onefile", "--distpath", "dist", "packaging\opendubbing.spec")
+          "--workpath", "build\onefile", "--distpath", "dist", "packaging\open_dubbing.spec")
 
 Step "Building the portable folder"
 $env:OPEN_DUBBING_ONEDIR = "1"
 Run $py @("-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN",
-          "--workpath", "build\onedir", "--distpath", "dist", "packaging\opendubbing.spec")
+          "--workpath", "build\onedir", "--distpath", "dist", "packaging\open_dubbing.spec")
 Remove-Item Env:\OPEN_DUBBING_ONEDIR -ErrorAction SilentlyContinue
 
 $single = Join-Path $Root "dist\OpenDubbing.exe"

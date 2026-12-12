@@ -146,7 +146,7 @@ def run_job(opts: JobOptions, on_progress: Optional[Callable[[ProgressUpdate], N
     log(f"dub: {dub}")
     log(f"output: {out_path}")
 
-    work = tempfile.mkdtemp(prefix=".opendubbing-tmp-", dir=out_dir)
+    work = tempfile.mkdtemp(prefix=".open-dubbing-tmp-", dir=out_dir)
     partial = os.path.join(work, "output.partial.mkv")
     try:
         prog.update(0.3)

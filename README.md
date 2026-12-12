@@ -1,141 +1,363 @@
-<p align="center">
-  <img src="docs/logo.png" width="96" alt="Open Dubbing logo">
-</p>
+<div align="center">
 
-<h1 align="center">Open Dubbing</h1>
+<img src="docs/assets/banner.svg" alt="Open Dubbing: fill the gaps of a dubbed video with the original audio" width="100%">
 
-<p align="center">
-  <b>Put a dub's audio onto the full, uncut original video, and fill every missing part with the original audio.</b><br>
-  A simple Windows app: drop two videos, press Start.
-</p>
+<br>
 
-<p align="center">
-  <a href="https://github.com/Karthi-1008/Open_Dubbing/releases/latest"><b>⬇ Download for Windows</b></a> ·
-  <a href="https://github.com/Karthi-1008/Open_Dubbing/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Karthi-1008/Open_Dubbing/actions/workflows/ci.yml/badge.svg"></a> ·
-  <a href="LICENSE">MIT licence</a>
-</p>
+[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-8B5CF6?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Karthi-1008/Open_Dubbing/releases/latest)
+&nbsp;
+[![Latest release](https://img.shields.io/github/v/release/Karthi-1008/Open_Dubbing?style=for-the-badge&color=22D3EE&label=release)](https://github.com/Karthi-1008/Open_Dubbing/releases/latest)
+&nbsp;
+[![Downloads](https://img.shields.io/github/downloads/Karthi-1008/Open_Dubbing/total?style=for-the-badge&color=F472B6&label=downloads)](https://github.com/Karthi-1008/Open_Dubbing/releases)
 
-<p align="center">
-  <img src="docs/screenshot-running.png" width="760" alt="Open Dubbing while it works">
-</p>
+[![CI](https://img.shields.io/github/actions/workflow/status/Karthi-1008/Open_Dubbing/ci.yml?style=flat-square&label=CI)](https://github.com/Karthi-1008/Open_Dubbing/actions/workflows/ci.yml)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![PySide6](https://img.shields.io/badge/UI-PySide6%20%2F%20Qt-41CD52?style=flat-square&logo=qt&logoColor=white)
+![FFmpeg LGPL](https://img.shields.io/badge/FFmpeg-LGPL-007808?style=flat-square&logo=ffmpeg&logoColor=white)
+[![MIT](https://img.shields.io/badge/license-MIT-F472B6?style=flat-square)](LICENSE)
 
-## What it does
+**[Get it](#-get-it) · [How it works](#-how-it-works) · [Features](#-features) · [FAQ](#-faq) · [Build it yourself](#-build-it-yourself)**
 
-A dubbed copy of a film is often *shorter* than the original. The intro is trimmed, scenes are censored,
-the end credits are missing, and everything is shifted by a minute or two. Open Dubbing takes
+</div>
 
-1. the **original video**: complete and uncut, with its own audio, in any language, and
-2. the **dubbed video**: any video that carries the dubbed audio (cut, censored or trimmed),
+<br>
 
-and writes **the original video with the dub's audio** placed exactly where it belongs. Every part the dub
-doesn't have (intro, censored scenes, credits) keeps the **original audio, untouched**. The picture always
-comes from the original, so a censor-board card or a logo that only exists in the dub never reaches the result.
+## ✨ In one sentence
 
-* **Nothing to set up.** Two drop boxes, an export folder, a Start button and a progress bar. No settings, no
-  subtitles, no timeline, no files left behind (no JSON, no logs, no config).
-* **Matches by picture, not by sound.** The two videos have different languages, so Open Dubbing compares what you
-  *see* and finds the exact frame where every piece of the dub belongs. That is why lip-sync stays right.
-* **Handles speed differences.** A dub that was converted between 25 fps (PAL) and 23.976 / 24 fps plays about
-  4 % faster or slower. Open Dubbing detects this and stretches the dub audio back, pitch included.
-* **Quality kept.** The video is copied, not re-encoded. Subtitles, chapters and extra tracks of the original
-  stay. Only the audio is written new (AAC, or AC-3 / FLAC with the command line).
-* **Light on the PC.** Built for an 8 GB machine: audio is kept on disk and read in small blocks, and both
-  videos are read in parallel (with GPU decoding when available).
-* **Safe.** It never touches your input files, writes to a temporary file first, and removes everything it made
-  if you cancel or something fails.
+Give Open Dubbing a **complete, uncut film** and a **dubbed copy that has parts missing**: a trimmed intro, censored
+scenes, no end credits, everything shifted by a minute or two. It returns **the full film with the dub's audio**, and
+every part the dub doesn't have keeps the **original audio, exactly as it was**.
 
-## Use it
+> [!NOTE]
+> No settings, no timeline, no subtitles, no files left behind. Two boxes, one folder, one button, one progress bar.
 
-1. Download **`OpenDubbing-<version>-win64.exe`** from the [latest release](https://github.com/Karthi-1008/Open_Dubbing/releases/latest)
-   and double-click it. (Prefer a folder? The `-portable.zip` is the same app unpacked; it starts a little faster.)
-2. Drop the **original video** on the left and the **dubbed video** on the right (or click a box to browse).
-3. Check the export folder at the bottom (it starts as the original's folder) and press **Start**.
-4. Watch the bar. When it says **Done**, press *Show in folder*. The file is named
-   `<original name> - Tamil.mkv` (the language comes from the dub's audio tag, or "Dubbed" if it has none).
+<br>
 
-<p align="center"><img src="docs/screenshot-ready.png" width="640" alt="Both videos added, ready to start"></p>
+<div align="center">
+<img src="docs/assets/app-preview.svg" alt="The Open Dubbing window while a job runs" width="92%">
+<br>
+<sub>Illustration of the app window while a job runs.</sub>
+</div>
 
-Requirements: Windows 10 or 11, 64-bit. Free disk space of about the size of the original video plus 3 GB while
-it works (Open Dubbing checks this before starting). You can minimise the window; the PC stays awake until it finishes.
+<br>
 
-> **Windows SmartScreen:** the app is not code-signed, so Windows may say *"Windows protected your PC"*.
-> Click **More info → Run anyway**. Checksums for every download are in `SHA256SUMS.txt` on the release page,
-> and you can build the exe yourself (below) to be sure.
+## 🚀 Get it
 
-### If it stops with a message
-
-| Message | What it means |
+| | |
 |---|---|
-| *These two videos don't seem to be the same film…* | The picture of the dub could not be found in the original. Check you picked the right pair. |
-| *…has no audio track* | One of the files has only picture, no sound. |
-| *Not enough free space in the export folder* | Choose another export folder or free some disk space. |
-| *…could not be opened as a video* | The file is damaged, unfinished (still downloading) or not a video. |
+| **1. Download** | Open the [**latest release**](https://github.com/Karthi-1008/Open_Dubbing/releases/latest) and download `OpenDubbing-<version>-win64.exe`. |
+| **2. Double-click** | No installer, nothing to set up. FFmpeg is already inside. |
+| **3. Drop two videos** | **Original** on the left, **dubbed** on the right (or click a box to browse). Dropping both onto the window at once works too. |
+| **4. Press Start** | Watch the bar. When it turns green, press **Show in folder**. |
 
-Click **Show Details** in the message box for the technical text; include it if you report a bug.
+The result is saved as `<original name> - Tamil.mkv`. The language word comes from the dub's audio tag; with no tag it
+says `Dubbed`.
 
-## Limits (by design)
+> [!TIP]
+> Prefer a folder over a single file? Download the `-portable.zip`. It is the same app, unzipped, and starts a little faster.
 
-* The two files must be **the same film's picture**. A different edit or a completely re-framed (zoomed or cropped)
-  copy may not match; Open Dubbing then stops with a message instead of guessing.
-* It only mixes **audio**. It does not translate, change subtitles or re-time the picture.
-* Sound that exists only in the dub (for example a Tamil-only censor card) is dropped, because the original
-  picture has nothing at that point.
-* The handled speed ratios are 1 : 1, PAL ↔ film (25 ↔ 23.976) and 25 ↔ 24.
+> [!IMPORTANT]
+> **Windows SmartScreen** may say *"Windows protected your PC"* because the app is not code-signed.
+> Click **More info → Run anyway**. Every download has a checksum in `SHA256SUMS.txt` on the release page, and you can
+> [build the exe yourself](#-build-it-yourself).
 
-## How it works (short)
+**Needs:** Windows 10 or 11 (64-bit) and free disk space in the export folder: about the size of the original video
+plus roughly 3 GB of temporary audio for a two-hour film (checked before it starts). It is built for an **8 GB RAM** PC.
 
-Both videos are decoded once into tiny grey pictures, ten per second, using only the middle of the frame
-(so corner logos and burned-in subtitles don't matter). The dub's picture sequence is then slid along the
-original's to find where each piece fits; a small dynamic-programming pass decides, second by second, which
-original position each dub moment belongs to, including "not in the original" for dub-only material.
-Every cut is then snapped to the exact hard picture cut, and the audio is assembled and muxed with the original
-video. Details and the tuning constants are in [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
+<br>
 
-## Build it yourself
+## 🧠 How it works
 
-You don't have to: the Windows exe is built by GitHub Actions
-([`release.yml`](.github/workflows/release.yml)) every time a version tag is pushed.
+The two videos speak different languages, so Open Dubbing never compares the sound. It compares **what you see**.
 
-**On Windows** (needs 64-bit Python 3.10+ and internet):
+```mermaid
+flowchart LR
+    A(["🎞️ Original<br/>full and uncut"]) --> M
+    B(["🗣️ Dubbed<br/>trimmed or censored"]) --> M
+    M{{"🔎 Match by picture<br/>speed · cuts · offsets"}} --> F["🧩 Fill the gaps<br/>with original audio"]
+    F --> O(["✅ Original picture<br/>with the dub's audio"])
+    classDef orig fill:#0E4A5A,stroke:#22D3EE,color:#ffffff
+    classDef dub fill:#4C2F9E,stroke:#8B5CF6,color:#ffffff
+    classDef mid fill:#1B2236,stroke:#5C6A9A,color:#ffffff
+    classDef out fill:#065F46,stroke:#34D399,color:#ffffff
+    class A orig
+    class B dub
+    class M,F mid
+    class O out
+```
+
+<div align="center">
+<img src="docs/assets/timeline.svg" alt="Original, dub and result timelines: gaps in the dub are filled with the original audio" width="100%">
+</div>
+
+1. **Fingerprint.** Both videos are read once into tiny grey pictures, ten per second, using only the middle of the
+   frame (corner logos and burned-in subtitles are ignored). Black bars are removed first.
+2. **Speed.** A dub made from a 25 fps (PAL) master of a 23.976 fps film plays about 4 % faster. Open Dubbing detects this
+   and stretches the dub audio back, pitch included.
+3. **Match.** Every piece of the dub is placed on the original. A small dynamic-programming pass decides, second by
+   second, where each dub moment belongs, including *"not in the original"* for material that only exists in the dub,
+   such as a censor card.
+4. **Exact cuts.** Each boundary is snapped to the real picture cut, which is what keeps lip-sync right.
+5. **Mix and save.** Dub audio goes where the dub has it, original audio everywhere else, with a 40 ms cross-fade at the
+   joins and matched loudness. The **picture is copied, not re-encoded**.
+
+Details, constants and the tests behind them: [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
+
+<br>
+
+## 🎯 Features
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🖱️ Simple by design
+Two drop boxes, an export folder, **Start**. A three-step indicator shows where you are. Nothing else to learn.
+
+</td>
+<td width="33%" valign="top">
+
+### 🎞️ Matches by picture
+Works across languages and across different audio. Handles **PAL ↔ film speed** differences (25 / 24 / 23.976 fps).
+
+</td>
+<td width="33%" valign="top">
+
+### 🧩 Gaps filled for you
+Trimmed intro, censored scenes, missing credits: all filled with the **original audio, untouched**.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎯 Lip-sync accurate
+Sub-sample alignment and snapping to the exact picture cuts. On generated test films the median error is about **11 ms**.
+
+</td>
+<td valign="top">
+
+### 💾 Quality kept
+The video stream is **copied**, never re-encoded. Subtitles, chapters and extra tracks of the original stay.
+
+</td>
+<td valign="top">
+
+### 🪶 Light on the PC
+Built for **8 GB RAM**: audio lives on disk and is read in small blocks. Both videos are read in parallel, with GPU decoding when available.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🔒 Private
+Works fully **offline**. Your videos never leave the PC. Nothing is stored: no settings, no logs, no JSON.
+
+</td>
+<td valign="top">
+
+### 🛡️ Safe
+Inputs are never modified. Output is written to a temporary file first. Cancel or fail and everything it made is removed.
+
+</td>
+<td valign="top">
+
+### ⌨️ Comfortable
+Drop anywhere, swap button, keyboard shortcuts, the percentage in the window title, and the PC stays awake while it works.
+
+</td>
+</tr>
+</table>
+
+### ⌨️ Shortcuts
+
+| Do this | Keys or gesture |
+|---|---|
+| Add the next missing video | `Ctrl` + `O` |
+| Start | `Ctrl` + `Enter` |
+| Stop the running job (asks first) | `Esc` |
+| Choose a file in a focused box | `Enter` or `Space` |
+| Remove the file from a focused box | `Delete` |
+| Swap original and dub | click the round button between the boxes |
+| Add both at once | drop two files on the window: the larger one becomes the original |
+
+<br>
+
+## ❓ FAQ
+
+<details>
+<summary><b>It stopped with "These two videos don't seem to be the same film…"</b></summary>
+
+<br>
+
+The picture of the dub could not be found in the original. Check you picked the right pair. A different edit of the
+film, or a copy that is zoomed or re-framed, may not match. Open Dubbing stops with a message instead of guessing.
+
+</details>
+
+<details>
+<summary><b>How long does it take?</b></summary>
+
+<br>
+
+Most of the time goes into reading both videos once, so it depends on their length and your PC (a GPU helps). The bar
+shows the step and the time left after the first few percent.
+
+</details>
+
+<details>
+<summary><b>Which language does it work with?</b></summary>
+
+<br>
+
+Any. "Tamil" in the examples is only a label taken from the dub's audio tag. The original can be in any language too.
+
+</details>
+
+<details>
+<summary><b>What file do I get? Will it play everywhere?</b></summary>
+
+<br>
+
+An <b>MKV</b> with the original picture, the dub's audio (AAC, 192 kbit/s stereo or 384 kbit/s for 5.1) and the
+original's subtitles and chapters. Most players open MKV (VLC, MPC-HC, Kodi, Plex and many TVs). If yours doesn't, VLC
+does.
+
+</details>
+
+<details>
+<summary><b>The dub has a censor-board card at the start. Is it in the result?</b></summary>
+
+<br>
+
+No. Anything that exists only in the dub is dropped, because the picture always comes from the original. The part of the
+film it replaced simply keeps its original audio.
+
+</details>
+
+<details>
+<summary><b>Does it upload my videos or need internet?</b></summary>
+
+<br>
+
+No. Open Dubbing has no network code and works offline.
+
+</details>
+
+<details>
+<summary><b>Can I keep the original audio as a second track?</b></summary>
+
+<br>
+
+Yes, with the command-line version: <code>python -m open_dubbing --cli ORIGINAL DUB -o OUT --keep-original-audio</code>.
+The window always writes the dub audio only.
+
+</details>
+
+<details>
+<summary><b>Windows says the app is unsafe.</b></summary>
+
+<br>
+
+It is not code-signed (certificates cost money), so SmartScreen warns about any new unsigned program. Choose
+<b>More info → Run anyway</b>, compare the checksum with <code>SHA256SUMS.txt</code>, or build it yourself.
+
+</details>
+
+<br>
+
+## 🛠️ Build it yourself
+
+You don't have to: GitHub Actions builds the exe ([`release.yml`](.github/workflows/release.yml)) whenever a version tag
+such as `v1.0.0` is pushed, and attaches it to the Release.
+
+<details>
+<summary><b>On Windows (one command)</b></summary>
+
+<br>
+
+Needs 64-bit Python 3.10+ and internet.
 
 ```bat
 build.bat
 ```
 
-It makes a private virtual environment, downloads an LGPL build of FFmpeg and checks its checksum, runs the tests,
-builds `OpenDubbing.exe` and a portable folder with PyInstaller, runs the built app's self-test, and writes everything
-to `dist\release\` (exe, portable zip, `SHA256SUMS.txt`, release notes). Options: `build.bat -Full` also runs
-the slow end-to-end tests; `-SkipTests`, `-SkipSelfTest`.
+It creates a private virtual environment, downloads an **LGPL** FFmpeg build and verifies its checksum, runs the tests,
+builds `OpenDubbing.exe` and a portable folder with PyInstaller, **self-tests the built app**, and writes everything to
+`dist\release\`. Options: `build.bat -Full` also runs the slow end-to-end tests; `-SkipTests`, `-SkipSelfTest`.
 
-**Run from source** (any OS with ffmpeg on `PATH`, or in `vendor/ffmpeg`):
+</details>
+
+<details>
+<summary><b>From source (any OS, ffmpeg on PATH)</b></summary>
+
+<br>
 
 ```bash
 pip install -r requirements.txt
-python -m opendubbing                                    # the app
-python -m opendubbing --cli ORIGINAL.mkv DUB.mp4 -o OUT  # same engine, command line (see --help)
-python -m opendubbing --self-test                        # builds a test film, runs a whole job, checks the result
+python -m open_dubbing                                    # the app
+python -m open_dubbing --cli ORIGINAL.mkv DUB.mp4 -o OUT  # same engine, command line (--help for options)
+python -m open_dubbing --self-test                        # builds a test film, runs a whole job, checks the result
 ```
 
-**Tests:** `pip install -r requirements-dev.txt`, then `python -m pytest -q`
-(`-m "not slow"` skips the end-to-end runs that encode small test films).
+Tests: `pip install -r requirements-dev.txt`, then `python -m pytest -q` (`-m "not slow"` skips the end-to-end runs).
 
-A step-by-step guide for an automated agent is in [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md).
+</details>
 
-## Project layout
+<details>
+<summary><b>For an automated agent</b></summary>
 
+<br>
+
+Step-by-step publishing guide: [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md).
+
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+<br>
+
+```text
+src/open_dubbing/engine/    matching and audio engine (no UI): features, align, audio, pipeline
+src/open_dubbing/gui/       the window: custom-painted widgets, worker threads, theme
+src/open_dubbing/cli.py     command line            src/open_dubbing/selftest.py   generated-film self-test
+tests/                 unit, end-to-end and window tests
+packaging/             PyInstaller spec, version info, icon
+scripts/               Windows build helpers (FFmpeg download, build, icon)
+docs/                  technical notes and the illustrations used in this README
+.github/workflows/     CI and the release builder
 ```
-src/opendubbing/engine/   the matching and audio engine (no UI): features, align, audio, pipeline
-src/opendubbing/gui/      the window: custom-painted widgets, worker threads
-src/opendubbing/cli.py    command line     src/opendubbing/selftest.py   generated-film self-test
-tests/                unit, end-to-end and window tests
-packaging/            PyInstaller spec, version info, icon      scripts/   Windows build helpers
-.github/workflows/    CI and the release builder
-```
 
-## Contributing & licences
+</details>
 
-Bug reports and pull requests are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Open Dubbing is
-[MIT](LICENSE)-licensed. The Windows release bundles FFmpeg (LGPL), Qt for Python (LGPL), NumPy, and the Inter
-font; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+<br>
 
-Please use Open Dubbing only with videos you have the right to use.
+## 💡 Ideas (not promises)
+
+- [ ] Code-signed builds, so SmartScreen stays quiet
+- [ ] A queue for several films at once
+- [ ] Choosing the audio codec in the window
+- [ ] Light theme
+
+Have one of your own? [Open an issue](https://github.com/Karthi-1008/Open_Dubbing/issues/new/choose).
+
+<br>
+
+## 🤝 Contributing and licences
+
+Bug reports and pull requests are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md). Open Dubbing is
+[MIT](LICENSE)-licensed. The Windows release bundles **FFmpeg** (LGPL), **Qt for Python** (LGPL), **NumPy** (BSD) and
+the **Inter** font (OFL); see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+<div align="center">
+
+<br>
+
+<img src="docs/assets/logo.svg" width="56" alt="">
+
+<sub>Please use Open Dubbing only with videos you have the right to use.</sub>
+
+</div>

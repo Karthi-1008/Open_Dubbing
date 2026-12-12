@@ -1,4 +1,4 @@
-"""``python -m opendubbing`` opens the app; ``python -m opendubbing --cli ...`` runs the command line."""
+"""``python -m open_dubbing`` opens the app; ``python -m open_dubbing --cli ...`` runs the command line."""
 import sys
 
 

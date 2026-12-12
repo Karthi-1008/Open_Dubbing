@@ -7,8 +7,8 @@ import threading
 import numpy as np
 import pytest
 
-from opendubbing.engine import (Cancelled, CancelToken, OpenDubbingError, JobOptions, MediaError, run_job)
-from opendubbing.selftest import PAL, check_output, make_media
+from open_dubbing.engine import (Cancelled, CancelToken, OpenDubbingError, JobOptions, MediaError, run_job)
+from open_dubbing.selftest import PAL, check_output, make_media
 
 pytestmark = pytest.mark.slow
 
@@ -41,7 +41,7 @@ def test_cut_dub(tools, media_cut, tmp_path):
     _assert_good(tools, media_cut, res)
     fr = [u.fraction for u in updates]
     assert fr == sorted(fr) and fr[-1] == pytest.approx(1.0)
-    assert not [n for n in os.listdir(tmp_path) if n.startswith(".opendubbing-tmp")]   # temp folder removed
+    assert not [n for n in os.listdir(tmp_path) if n.startswith(".open-dubbing-tmp")]   # temp folder removed
 
 
 def test_pal_letterboxed_dub(tools, media_pal, tmp_path):
@@ -107,7 +107,7 @@ def test_friendly_errors(tools, media_cut, tmp_path):
 
 
 def test_cli(tools, media_cut, tmp_path):
-    from opendubbing.cli import main
+    from open_dubbing.cli import main
     assert main([media_cut.original, media_cut.dub, "-o", str(tmp_path), "--name", "x.mkv", "--no-gpu"]) == 0
     assert (tmp_path / "x.mkv").exists()
     shutil.rmtree(tmp_path)

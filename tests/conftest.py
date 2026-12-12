@@ -17,7 +17,7 @@ def pytest_configure(config):
 
 @pytest.fixture(scope="session")
 def tools():
-    from opendubbing.engine import Tools, ToolsMissing
+    from open_dubbing.engine import Tools, ToolsMissing
     try:
         return Tools.discover()
     except ToolsMissing:
@@ -27,5 +27,5 @@ def tools():
 @pytest.fixture(scope="session")
 def qapp():
     pytest.importorskip("PySide6")
-    from opendubbing.gui.app import _create_app
+    from open_dubbing.gui.app import _create_app
     return _create_app([sys.argv[0]])

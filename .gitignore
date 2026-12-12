@@ -25,5 +25,5 @@ htmlcov/
 Thumbs.db
 
 # Open Dubbing leftovers (temp folders live next to the output while a job runs)
-.opendubbing-tmp-*/
+.open-dubbing-tmp-*/
 *.partial.mkv

@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="t d">
+  <title id="t">Open Dubbing app window (illustration)</title>
+  <desc id="d">The Open Dubbing window while a job runs: the original video on the left, the dubbed video on the right, the export folder, a Cancel button and a glowing progress bar at 62 percent.</desc>
+  <defs>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.55" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#F472B6"/>
+    </linearGradient>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.55" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#F472B6"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B2236"/>
+      <stop offset="1" stop-color="#121623"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#F472B6" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#F472B6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="head" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="0.25" stop-color="#F472B6" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#F472B6" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="barclip"><rect x="64" y="716" width="665" height="18" rx="9"/></clipPath>
+  </defs>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .shim { animation: sweep 2.6s linear infinite; }
+    @keyframes sweep { from { transform: translateX(-200px); } to { transform: translateX(760px); } }
+    @media (prefers-reduced-motion: reduce) { .shim { animation: none; } }
+  </style>
+
+  <!-- window -->
+  <rect width="1200" height="800" rx="16" fill="#0A0C13"/>
+  <circle cx="140" cy="60" r="520" fill="url(#g1)"/>
+  <circle cx="1100" cy="260" r="470" fill="url(#g2)"/>
+  <circle cx="600" cy="860" r="520" fill="url(#g3)"/>
+  <path d="M0 16 A16 16 0 0 1 16 0 H1184 A16 16 0 0 1 1200 16 V40 H0 Z" fill="#0D1019"/>
+  <text x="46" y="26" font-size="13" fill="#8C95AB">Open Dubbing</text>
+  <rect x="22" y="14" width="14" height="14" rx="4" fill="url(#logo)"/>
+  <g stroke="#8C95AB" stroke-width="1.6" stroke-linecap="round" fill="none">
+    <path d="M1100 20 H1112"/>
+    <rect x="1138" y="14" width="11" height="11" rx="1.5"/>
+    <path d="M1172 14 L1183 25 M1183 14 L1172 25"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="799" rx="16" fill="none" stroke="#2A3147"/>
+
+  <!-- header -->
+  <rect x="40" y="62" width="46" height="46" rx="11" fill="#12162B" stroke="url(#logo)" stroke-width="2"/>
+  <g>
+    <rect x="50" y="80" width="3.5" height="10" rx="1.7" fill="#22D3EE"/>
+    <rect x="56" y="74" width="3.5" height="22" rx="1.7" fill="#22D3EE"/>
+    <rect x="62" y="70" width="3.5" height="30" rx="1.7" fill="#22D3EE"/>
+    <rect x="68" y="77" width="3.5" height="16" rx="1.7" fill="#F472B6"/>
+    <rect x="74" y="72" width="3.5" height="26" rx="1.7" fill="#F472B6"/>
+  </g>
+  <text x="102" y="92" font-size="26" font-weight="700" fill="#EEF1F8">Open Dubbing</text>
+  <text x="102" y="114" font-size="14" fill="#8C95AB">Fill a dub's gaps with the original audio</text>
+
+  <!-- step indicator -->
+  <g font-size="14" font-weight="600">
+    <circle cx="790" cy="90" r="13" fill="#22D3EE"/>
+    <path d="M783 90 L788 95 L797 85" stroke="#0A0C13" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="810" y="95" fill="#EEF1F8">Original</text>
+    <path d="M880 90 H908" stroke="#22D3EE" stroke-opacity="0.7" stroke-width="1.8"/>
+    <circle cx="935" cy="90" r="13" fill="#8B5CF6"/>
+    <path d="M928 90 L933 95 L942 85" stroke="#0A0C13" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="955" y="95" fill="#EEF1F8">Dubbed</text>
+    <path d="M1020 90 H1048" stroke="#8B5CF6" stroke-opacity="0.7" stroke-width="1.8"/>
+    <circle cx="1075" cy="90" r="17" fill="#F472B6" fill-opacity="0.16"/>
+    <circle cx="1075" cy="90" r="13" fill="#F472B6" fill-opacity="0.12" stroke="#F472B6" stroke-width="1.8"/>
+    <text x="1075" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#F472B6">3</text>
+    <text x="1095" y="95" fill="#EEF1F8">Start</text>
+  </g>
+
+  <!-- original card -->
+  <rect x="40" y="150" width="520" height="320" rx="22" fill="url(#card)" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.6"/>
+  <circle cx="300" cy="232" r="40" fill="#22D3EE" fill-opacity="0.16" stroke="#22D3EE" stroke-opacity="0.4"/>
+  <g stroke="#B6F0FA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="278" y="218" width="44" height="30" rx="5"/>
+  </g>
+  <path d="M296 226 L308 233 L296 240 Z" fill="#B6F0FA"/>
+  <circle cx="330" cy="262" r="12" fill="#22D3EE" stroke="#151A2B" stroke-width="3"/>
+  <path d="M325 262 L329 266 L336 258" stroke="#0A0C13" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="300" y="322" text-anchor="middle" font-size="19" font-weight="600" fill="#EEF1F8">Original video</text>
+  <text x="300" y="350" text-anchor="middle" font-size="14" fill="#8C95AB">Full, uncut, with its own audio</text>
+  <text x="300" y="392" text-anchor="middle" font-size="15" font-weight="500" fill="#EEF1F8">My Film (2019) 1080p.mkv</text>
+  <text x="300" y="416" text-anchor="middle" font-size="13" fill="#8C95AB">2:05:13  ·  1920×1080  ·  8.4 GB</text>
+  <circle cx="525" cy="185" r="15" fill="#EEF1F8" fill-opacity="0.05"/>
+  <path d="M519 179 L531 191 M531 179 L519 191" stroke="#8C95AB" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- swap button -->
+  <circle cx="600" cy="310" r="17" fill="#191E2E" stroke="#5C6A9A" stroke-width="1.4"/>
+  <path d="M592 306 H608 M604 302 L608 306 L604 310 M608 314 H592 M596 310 L592 314 L596 318" stroke="#8C95AB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(0 0)"/>
+
+  <!-- dub card -->
+  <rect x="640" y="150" width="520" height="320" rx="22" fill="url(#card)" stroke="#8B5CF6" stroke-opacity="0.6" stroke-width="1.6"/>
+  <circle cx="900" cy="232" r="40" fill="#8B5CF6" fill-opacity="0.18" stroke="#8B5CF6" stroke-opacity="0.45"/>
+  <g stroke="#DCD0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M880 216 H920 Q926 216 926 222 V240 Q926 246 920 246 H896 L888 256 V246 H880 Q874 246 874 240 V222 Q874 216 880 216 Z"/>
+    <path d="M890 227 V235 M897 223 V239 M904 226 V236 M911 224 V238"/>
+  </g>
+  <circle cx="930" cy="262" r="12" fill="#8B5CF6" stroke="#151A2B" stroke-width="3"/>
+  <path d="M925 262 L929 266 L936 258" stroke="#0A0C13" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="900" y="322" text-anchor="middle" font-size="19" font-weight="600" fill="#EEF1F8">Dubbed video</text>
+  <text x="900" y="350" text-anchor="middle" font-size="14" fill="#8C95AB">Any video with the dubbed audio</text>
+  <text x="900" y="392" text-anchor="middle" font-size="15" font-weight="500" fill="#EEF1F8">My Film - Tamil dub.mp4</text>
+  <text x="900" y="416" text-anchor="middle" font-size="13" fill="#8C95AB">Tamil audio  ·  1:58:40  ·  1280×720  ·  1.9 GB</text>
+  <circle cx="1125" cy="185" r="15" fill="#EEF1F8" fill-opacity="0.05"/>
+  <path d="M1119 179 L1131 191 M1131 179 L1119 191" stroke="#8C95AB" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- save to -->
+  <rect x="320" y="498" width="560" height="56" rx="28" fill="#161B2A" stroke="#2A3147" stroke-width="1.3"/>
+  <circle cx="357" cy="526" r="19" fill="#FBBF24" fill-opacity="0.14"/>
+  <path d="M348 530 V520 Q348 518 350 518 H355 L358 521 H364 Q366 521 366 523 V530 Q366 532 364 532 H350 Q348 532 348 530 Z" stroke="#FBBF24" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
+  <text x="388" y="515" font-size="11" font-weight="600" fill="#5A6279" letter-spacing="1">SAVE TO</text>
+  <text x="388" y="539" font-size="14" font-weight="500" fill="#EEF1F8">D:\Films\Finished</text>
+  <text x="858" y="531" text-anchor="end" font-size="14" font-weight="600" fill="#22D3EE">Change</text>
+
+  <!-- cancel button (job running) -->
+  <rect x="482" y="576" width="236" height="50" rx="25" fill="#F87171" fill-opacity="0.09" stroke="#F87171" stroke-opacity="0.7" stroke-width="1.5"/>
+  <rect x="548" y="590" width="20" height="20" rx="4" fill="none"/>
+  <rect x="553" y="595" width="10" height="10" rx="2" fill="#F87171"/>
+  <text x="580" y="607" font-size="16" font-weight="700" fill="#F87171">Cancel</text>
+
+  <!-- progress card -->
+  <rect x="40" y="652" width="1120" height="124" rx="20" fill="#121623" fill-opacity="0.92" stroke="#2A3147"/>
+  <text x="64" y="694" font-size="36" font-weight="700" fill="#EEF1F8">62%</text>
+  <text x="170" y="678" font-size="15" font-weight="600" fill="#EEF1F8">Scanning both videos</text>
+  <text x="170" y="698" font-size="12.5" fill="#5A6279">Step 2 of 6</text>
+  <text x="1136" y="690" text-anchor="end" font-size="14" font-weight="500" fill="#8C95AB">About 14 min left</text>
+  <rect x="64" y="716" width="1072" height="18" rx="9" fill="#10131D" stroke="#2A3147"/>
+  <g clip-path="url(#barclip)">
+    <rect x="64" y="716" width="665" height="18" fill="url(#bar)"/>
+    <rect x="64" y="716" width="665" height="9" fill="#FFFFFF" fill-opacity="0.12"/>
+    <rect class="shim" x="64" y="716" width="90" height="18" fill="#FFFFFF" fill-opacity="0.28"/>
+  </g>
+  <circle cx="729" cy="725" r="24" fill="url(#head)"/>
+  <text x="600" y="762" text-anchor="middle" font-size="12" fill="#5A6279">Your PC stays awake while Open Dubbing works. You can minimise this window.</text>
+
+  <!-- footer -->
+  <text x="40" y="792" font-size="11" fill="#5A6279">Works offline  ·  your videos never leave this PC</text>
+  <text x="1160" y="792" text-anchor="end" font-size="11" fill="#5A6279">v1.0.0</text>
+</svg>

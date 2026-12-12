@@ -126,6 +126,22 @@ def plus(p: QPainter, r: QRectF, color: QColor) -> None:
     p.drawLine(QPointF(c.x(), c.y() - w * 0.25), QPointF(c.x(), c.y() + w * 0.25))
 
 
+def swap(p: QPainter, r: QRectF, color: QColor) -> None:
+    """Two opposite arrows: 'swap the two videos'."""
+    w = r.width()
+    p.setPen(_pen(color, w * 0.1))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    y1, y2 = r.top() + w * 0.34, r.top() + w * 0.66
+    x0, x1 = r.left() + w * 0.12, r.right() - w * 0.12
+    a = w * 0.16
+    p.drawLine(QPointF(x0, y1), QPointF(x1, y1))
+    p.drawLine(QPointF(x1 - a, y1 - a), QPointF(x1, y1))
+    p.drawLine(QPointF(x1 - a, y1 + a), QPointF(x1, y1))
+    p.drawLine(QPointF(x0, y2), QPointF(x1, y2))
+    p.drawLine(QPointF(x0 + a, y2 - a), QPointF(x0, y2))
+    p.drawLine(QPointF(x0 + a, y2 + a), QPointF(x0, y2))
+
+
 def app_logo(p: QPainter, r: QRectF) -> None:
     """Rounded square with a waveform whose middle bars 'fill the gap' in a second colour."""
     w = r.width()

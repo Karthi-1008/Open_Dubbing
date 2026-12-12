@@ -39,11 +39,23 @@ def _elide(text: str, f: QFont, width: float, mode=Qt.TextElideMode.ElideMiddle)
     return QFontMetrics(f).elidedText(text, mode, int(max(10, width)))
 
 
+# A focus ring is shown only for keyboard navigation (Tab / shortcuts), not after a mouse click.
+_KB_REASONS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
+               Qt.FocusReason.ShortcutFocusReason)
+
+
+def _focus_ring(p: QPainter, rect: QRectF, radius: float, color: QColor) -> None:
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(alpha(color, 0.9), 2))
+    p.drawRoundedRect(rect, radius, radius)
+
+
 # =============================================================================== DropZone
 class DropZone(QWidget):
     """Big card: drop a video on it or click it to browse."""
 
     fileSelected = Signal(str)
+    filesDropped = Signal(list)          # several files dropped at once
     cleared = Signal()
 
     def __init__(self, title: str, subtitle: str, accent: QColor, icon: str, parent=None):
@@ -57,6 +69,9 @@ class DropZone(QWidget):
         self._hover = 0.0
         self._drag = False
         self._close_hover = False
+        self._hovering = False
+        self._kb = False
+        self._t = 0.0
         self._anim = _hover_anim(self, self._set_hover)
         self._spin = 0.0
         self._spin_timer = QTimer(self)
@@ -65,7 +80,8 @@ class DropZone(QWidget):
         self.setAcceptDrops(True)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumSize(280, 250)
+        self.setMinimumSize(280, 220)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setAccessibleName(title)
         self.setToolTip("Drop a video here, or click to choose one")
@@ -76,11 +92,21 @@ class DropZone(QWidget):
 
     def _tick(self) -> None:
         self._spin = (self._spin + 6) % 360
+        self._t += 0.016
         self.update()
+
+    def _sync_timer(self) -> None:
+        """The animation timer runs only while something moves (spinner, hover, drag)."""
+        need = self.busy or self._drag or (self._hovering and self._enabled)
+        if need and not self._spin_timer.isActive():
+            self._spin_timer.start()
+        elif not need and self._spin_timer.isActive():
+            self._spin_timer.stop()
 
     def set_interactive(self, on: bool) -> None:
         self._enabled = on
         self.setCursor(Qt.CursorShape.PointingHandCursor if on else Qt.CursorShape.ArrowCursor)
+        self._sync_timer()
         self.update()
 
     def set_file(self, path: str) -> None:
@@ -89,7 +115,7 @@ class DropZone(QWidget):
 
     def set_busy(self, on: bool) -> None:
         self.busy = on
-        (self._spin_timer.start if on else self._spin_timer.stop)()
+        self._sync_timer()
         self.update()
 
     def set_meta(self, text: str) -> None:
@@ -115,14 +141,38 @@ class DropZone(QWidget):
 
     # ---------------------------------------------------------------- events
     def enterEvent(self, e):
+        self._hovering = True
         if self._enabled:
             _animate(self._anim, self._hover, 1.0)
+        self._sync_timer()
         super().enterEvent(e)
 
     def leaveEvent(self, e):
+        self._hovering = False
         _animate(self._anim, self._hover, 0.0)
         self._close_hover = False
+        self._sync_timer()
         super().leaveEvent(e)
+
+    def focusInEvent(self, e):
+        self._kb = e.reason() in _KB_REASONS
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        self._kb = False
+        super().focusOutEvent(e)
+        self.update()
+
+    def keyPressEvent(self, e):
+        if self._enabled and e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.browse()
+            return
+        if self._enabled and self.path and e.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            self.clear()
+            self.cleared.emit()
+            return
+        super().keyPressEvent(e)
 
     def mouseMoveEvent(self, e):
         over = bool(self.path) and self._enabled and self._close_rect().contains(e.position())
@@ -138,6 +188,12 @@ class DropZone(QWidget):
             self.clear()
             self.cleared.emit()
             return
+        self.browse()
+
+    def browse(self) -> None:
+        """Open the file picker (also used by the Ctrl+O shortcut and the keyboard)."""
+        if not self._enabled:
+            return
         start = os.path.dirname(self.path) if self.path else ""
         path, _ = QFileDialog.getOpenFileName(self, f"Choose the {self.title.lower()}", start, VIDEO_FILTER)
         if path:
@@ -149,6 +205,7 @@ class DropZone(QWidget):
             e.acceptProposedAction()
             self._drag = True
             _animate(self._anim, self._hover, 1.0)
+            self._sync_timer()
             self.update()
         else:
             e.ignore()
@@ -156,16 +213,21 @@ class DropZone(QWidget):
     def dragLeaveEvent(self, e):
         self._drag = False
         _animate(self._anim, self._hover, 0.0)
+        self._sync_timer()
         self.update()
 
     def dropEvent(self, e):
         self._drag = False
         _animate(self._anim, self._hover, 0.0)
         files = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
-        files = [f for f in files if os.path.isfile(f)]
+        files = [os.path.normpath(f) for f in files if os.path.isfile(f)]
         if files:
             e.acceptProposedAction()
-            self.fileSelected.emit(os.path.normpath(files[0]))
+            if len(files) > 1:
+                self.filesDropped.emit(files)
+            else:
+                self.fileSelected.emit(files[0])
+        self._sync_timer()
         self.update()
 
     # ---------------------------------------------------------------- paint
@@ -196,6 +258,7 @@ class DropZone(QWidget):
             pen = QPen(theme.mix(theme.BORDER, acc, 0.15 + 0.7 * h), 1.6)
             pen.setStyle(Qt.PenStyle.CustomDashLine)
             pen.setDashPattern([5, 4])
+            pen.setDashOffset(self._t * 4)            # "marching ants" while hovered / dragging
         if not self._enabled:
             pen.setColor(alpha(pen.color(), 0.45))
         p.setPen(pen)
@@ -204,7 +267,8 @@ class DropZone(QWidget):
         # icon badge
         cx = r.center().x()
         top = r.top() + max(24.0, (r.height() - 214) / 2)
-        badge = QRectF(cx - 36, top, 72, 72)
+        bob = math.sin(self._t * 2.6) * 2.5 if (not has and self._enabled and (self._hovering or self._drag)) else 0.0
+        badge = QRectF(cx - 36, top + bob, 72, 72)
         rg = QRadialGradient(badge.center(), 46)
         rg.setColorAt(0, alpha(acc, 0.30 + 0.10 * h))
         rg.setColorAt(1, alpha(acc, 0.06))
@@ -243,7 +307,7 @@ class DropZone(QWidget):
         if not has:
             f = theme.font(12.5, QFont.Weight.Medium)
             p.setFont(f)
-            text = "Drop video here  ·  or click to browse"
+            text = "Release to add this video" if self._drag else "Drop video here  ·  or click to browse"
             pw = QFontMetrics(f).horizontalAdvance(text) + 32
             pill = QRectF(cx - pw / 2, y, pw, 32)
             p.setPen(Qt.PenStyle.NoPen)
@@ -277,29 +341,76 @@ class DropZone(QWidget):
                 p.setBrush(alpha(theme.TEXT, 0.12 if self._close_hover else 0.05))
                 p.drawEllipse(cr)
                 icons.cross(p, cr.adjusted(6, 6, -6, -6), theme.TEXT if self._close_hover else theme.MUTED, 1.8)
+        if self._kb and self._enabled:
+            _focus_ring(p, r.adjusted(-1, -1, 1, 1), rad + 1, acc)
         p.end()
 
 
 # =============================================================================== Connector
-class Connector(QWidget):
-    """Small round '+' between the two drop zones."""
+class Connector(QAbstractButton):
+    """Round '+' between the two drop zones. Hover it and it becomes a swap button
+    (handy when the two videos were dropped the wrong way round)."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedWidth(36)
+        self._hover = 0.0
+        self._kb = False
+        self._enabled = True
+        self._anim = _hover_anim(self, self._set_hover)
+        self.setFixedSize(36, 36)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setToolTip("Swap the original and the dubbed video")
+        self.setAccessibleName("Swap the two videos")
+
+    def _set_hover(self, v):
+        self._hover = v
+
+    def set_interactive(self, on: bool):
+        self._enabled = on
+        self.setEnabled(on)
+        self.update()
+
+    def enterEvent(self, e):
+        _animate(self._anim, self._hover, 1.0)
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        _animate(self._anim, self._hover, 0.0)
+        super().leaveEvent(e)
+
+    def focusInEvent(self, e):
+        self._kb = e.reason() in _KB_REASONS
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        self._kb = False
+        super().focusOutEvent(e)
+        self.update()
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        c = QPointF(self.width() / 2, self.height() / 2)
-        r = QRectF(c.x() - 16, c.y() - 16, 32, 32)
+        r = QRectF(2, 2, 32, 32)
+        h = self._hover if self._enabled else 0.0
         g = QLinearGradient(r.topLeft(), r.bottomRight())
-        g.setColorAt(0, alpha(theme.CYAN, 0.35))
-        g.setColorAt(1, alpha(theme.VIOLET, 0.35))
+        g.setColorAt(0, alpha(theme.CYAN, 0.35 + 0.5 * h))
+        g.setColorAt(1, alpha(theme.VIOLET, 0.35 + 0.5 * h))
         p.setPen(QPen(g, 1.4))
-        p.setBrush(theme.SURFACE_2)
+        p.setBrush(theme.mix(theme.SURFACE_2, theme.SURFACE_3, h))
         p.drawEllipse(r)
-        icons.plus(p, r.adjusted(7, 7, -7, -7), theme.MUTED)
+        inner = r.adjusted(7, 7, -7, -7)
+        col = theme.mix(theme.MUTED, theme.TEXT, h)
+        p.setOpacity(1.0 - h)
+        icons.plus(p, inner, col)
+        p.setOpacity(h)
+        icons.swap(p, inner, col)
+        p.setOpacity(1.0)
+        if self._kb and self._enabled:
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(alpha(theme.CYAN, 0.9), 2))
+            p.drawEllipse(r.adjusted(-1, -1, 1, 1))
         p.end()
 
 
@@ -315,6 +426,8 @@ class SaveToBar(QWidget):
         self._enabled = True
         self._hover = 0.0
         self._anim = _hover_anim(self, self._set_hover)
+        self._kb = False
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setFixedHeight(58)
         self.setMinimumWidth(420)
         self.setMaximumWidth(620)
@@ -346,11 +459,32 @@ class SaveToBar(QWidget):
     def mouseReleaseEvent(self, e):
         if not self._enabled or e.button() != Qt.MouseButton.LeftButton:
             return
+        self.browse()
+
+    def browse(self) -> None:
+        if not self._enabled:
+            return
         d = QFileDialog.getExistingDirectory(self, "Choose where to save the finished video", self.folder or "")
         if d:
             self.folder = os.path.normpath(d)
             self.update()
             self.folderChanged.emit(self.folder)
+
+    def focusInEvent(self, e):
+        self._kb = e.reason() in _KB_REASONS
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        self._kb = False
+        super().focusOutEvent(e)
+        self.update()
+
+    def keyPressEvent(self, e):
+        if self._enabled and e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.browse()
+            return
+        super().keyPressEvent(e)
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -382,6 +516,8 @@ class SaveToBar(QWidget):
         p.setPen(theme.mix(theme.CYAN, theme.TEXT, 0.3 * h) if self._enabled else theme.DIM)
         p.drawText(QRectF(r.right() - change_w, r.top(), change_w - 18, r.height()),
                    Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, "Change")
+        if self._kb and self._enabled:
+            _focus_ring(p, r, r.height() / 2, theme.CYAN)
         p.end()
 
 
@@ -391,7 +527,7 @@ class ActionButton(QAbstractButton):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.mode = "start"            # start | cancel | busy
+        self.mode = "start"            # start | cancel | busy | done
         self._hover = 0.0
         self._anim = _hover_anim(self, self._set_hover)
         self._t0 = time.monotonic()
@@ -401,6 +537,7 @@ class ActionButton(QAbstractButton):
         self.setFixedSize(236, 56)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setText("Start")
+        self._kb = False
 
     def _set_hover(self, v):
         self._hover = v
@@ -409,14 +546,20 @@ class ActionButton(QAbstractButton):
         self.mode = mode
         self.setText(text)
         self.setEnabled(mode != "busy")
+        self._sync_pulse()
         self.update()
+
+    def _sync_pulse(self) -> None:
+        """The breathing glow runs only in the 'start' and 'done' modes while the button is enabled."""
+        if self.isEnabled() and self.mode in ("start", "done"):
+            if not self._pulse.isActive():
+                self._pulse.start()
+        elif self._pulse.isActive():
+            self._pulse.stop()
 
     def changeEvent(self, e):
         super().changeEvent(e)
-        if self.isEnabled() and self.mode == "start":
-            self._pulse.start()
-        else:
-            self._pulse.stop()
+        self._sync_pulse()
         self.update()
 
     def showEvent(self, e):
@@ -431,6 +574,16 @@ class ActionButton(QAbstractButton):
         _animate(self._anim, self._hover, 0.0)
         super().leaveEvent(e)
 
+    def focusInEvent(self, e):
+        self._kb = e.reason() in _KB_REASONS
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        self._kb = False
+        super().focusOutEvent(e)
+        self.update()
+
     def sizeHint(self):
         return QSize(236, 56)
 
@@ -442,18 +595,22 @@ class ActionButton(QAbstractButton):
         h = self._hover
         down = self.isDown()
         on = self.isEnabled()
-        if self.mode == "start" and on:
+        done = self.mode == "done"
+        if self.mode in ("start", "done") and on:
+            c0, c1, c2 = ((theme.TEAL, theme.GREEN, theme.mix(theme.GREEN, theme.CYAN, 0.4)) if done
+                          else (theme.CYAN, theme.VIOLET, theme.PINK))
+            glow = theme.GREEN if done else theme.VIOLET
             t = time.monotonic() - self._t0
             breathe = 0.5 + 0.5 * math.sin(t * 2.2)
             for i in range(4):
-                p.setPen(QPen(alpha(theme.VIOLET, (0.10 + 0.08 * breathe + 0.1 * h) * (1 - i / 4)), 2))
+                p.setPen(QPen(alpha(glow, (0.10 + 0.08 * breathe + 0.1 * h) * (1 - i / 4)), 2))
                 p.setBrush(Qt.BrushStyle.NoBrush)
                 p.drawRoundedRect(r.adjusted(-i * 1.5, -i * 1.5, i * 1.5, i * 1.5), rad + i * 1.5, rad + i * 1.5)
             g = QLinearGradient(r.topLeft(), r.topRight())
             shift = 0.12 * h
-            g.setColorAt(0, theme.mix(theme.CYAN, theme.TEXT, shift))
-            g.setColorAt(0.55, theme.mix(theme.VIOLET, theme.TEXT, shift))
-            g.setColorAt(1, theme.mix(theme.PINK, theme.TEXT, shift))
+            g.setColorAt(0, theme.mix(c0, theme.TEXT, shift))
+            g.setColorAt(0.55, theme.mix(c1, theme.TEXT, shift))
+            g.setColorAt(1, theme.mix(c2, theme.TEXT, shift))
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(g)
             p.drawRoundedRect(r, rad, rad)
@@ -461,7 +618,7 @@ class ActionButton(QAbstractButton):
                 p.setBrush(alpha(theme.BG, 0.2))
                 p.drawRoundedRect(r, rad, rad)
             fg = QColor("#0B0D16")
-            ic_draw = icons.play
+            ic_draw = icons.folder if done else icons.play
         elif self.mode in ("cancel", "busy"):
             p.setPen(QPen(alpha(theme.RED, 0.55 + 0.35 * h), 1.5))
             p.setBrush(alpha(theme.RED, 0.08 + 0.08 * h + (0.08 if down else 0)))
@@ -482,6 +639,128 @@ class ActionButton(QAbstractButton):
         ic_draw(p, QRectF(x, r.center().y() - 10, 20, 20), fg)
         p.setPen(fg)
         p.drawText(QRectF(x + 30, r.top(), tw + 4, r.height()), Qt.AlignmentFlag.AlignVCenter, self.text())
+        if self._kb and on:
+            _focus_ring(p, r.adjusted(-2, -2, 2, 2), rad + 2, theme.CYAN)
+        p.end()
+
+
+# =============================================================================== Secondary button
+class PillButton(QAbstractButton):
+    """Small rounded button with an icon (used for 'Play video' and 'New video')."""
+
+    def __init__(self, text: str, icon: Callable, accent: QColor, parent=None):
+        super().__init__(parent)
+        self.setText(text)
+        self._icon = icon
+        self.accent = accent
+        self._hover = 0.0
+        self._kb = False
+        self._anim = _hover_anim(self, self._set_hover)
+        f = theme.font(13.5, QFont.Weight.DemiBold)
+        self.setFixedSize(QFontMetrics(f).horizontalAdvance(text) + 64, 44)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName(text)
+
+    def _set_hover(self, v):
+        self._hover = v
+
+    def enterEvent(self, e):
+        _animate(self._anim, self._hover, 1.0)
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        _animate(self._anim, self._hover, 0.0)
+        super().leaveEvent(e)
+
+    def focusInEvent(self, e):
+        self._kb = e.reason() in _KB_REASONS
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        self._kb = False
+        super().focusOutEvent(e)
+        self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+        h = self._hover
+        rad = r.height() / 2
+        p.setPen(QPen(theme.mix(theme.BORDER, self.accent, 0.35 + 0.5 * h), 1.4))
+        p.setBrush(theme.mix(theme.SURFACE_2, self.accent, 0.06 + 0.08 * h + (0.06 if self.isDown() else 0.0)))
+        p.drawRoundedRect(r, rad, rad)
+        self._icon(p, QRectF(r.left() + 14, r.center().y() - 9, 18, 18), theme.mix(self.accent, theme.TEXT, 0.2))
+        p.setFont(theme.font(13.5, QFont.Weight.DemiBold))
+        p.setPen(theme.mix(theme.MUTED, theme.TEXT, 0.4 + 0.6 * h))
+        p.drawText(QRectF(r.left() + 38, r.top(), r.width() - 44, r.height()),
+                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
+        if self._kb:
+            _focus_ring(p, r.adjusted(-1, -1, 1, 1), rad + 1, self.accent)
+        p.end()
+
+
+# =============================================================================== Steps
+class StepBar(QWidget):
+    """'1 Original  -  2 Dubbed  -  3 Start': shows where the user is. Levels: 0 = to do, 1 = next, 2 = done."""
+
+    LABELS = ("Original", "Dubbed", "Start")
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.levels = [1, 0, 0]
+        self._font = theme.font(13, QFont.Weight.DemiBold)
+        fm = QFontMetrics(self._font)
+        self._w = [fm.horizontalAdvance(t) for t in self.LABELS]
+        self.setFixedSize(int(3 * 36 + sum(self._w) + 2 * 56 + 8), 64)
+        self.setAccessibleName("Steps")
+
+    def set_levels(self, levels) -> None:
+        levels = list(levels)
+        if levels != self.levels:
+            self.levels = levels
+            self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        accents = (theme.CYAN, theme.VIOLET, theme.PINK)
+        cy = self.height() / 2
+        x = 4.0
+        for i, label in enumerate(self.LABELS):
+            lv, acc = self.levels[i], accents[i]
+            c = QRectF(x, cy - 13, 26, 26)
+            if lv == 2:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(acc)
+                p.drawEllipse(c)
+                icons.check(p, c.adjusted(5, 5, -5, -5), theme.BG, 2.2)
+            else:
+                if lv == 1:
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(alpha(acc, 0.16))
+                    p.drawEllipse(c.adjusted(-4, -4, 4, 4))
+                    p.setPen(QPen(acc, 1.8))
+                    p.setBrush(alpha(acc, 0.12))
+                else:
+                    p.setPen(QPen(theme.BORDER, 1.5))
+                    p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(c)
+                p.setFont(theme.font(12, QFont.Weight.Bold))
+                p.setPen(acc if lv == 1 else theme.DIM)
+                p.drawText(c, Qt.AlignmentFlag.AlignCenter, str(i + 1))
+            p.setFont(self._font)
+            p.setPen(theme.TEXT if lv >= 1 else theme.DIM)
+            p.drawText(QRectF(x + 36, 0, self._w[i] + 6, self.height()),
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, label)
+            x += 36 + self._w[i]
+            if i < len(self.LABELS) - 1:
+                x += 14
+                p.setPen(QPen(alpha(acc, 0.7) if lv == 2 else theme.BORDER, 1.6))
+                p.drawLine(QPointF(x, cy), QPointF(x + 28, cy))
+                x += 28 + 14
         p.end()
 
 
@@ -784,4 +1063,5 @@ def format_eta(sec: Optional[float]) -> str:
     return f"About {m // 60} h {m % 60:02d} min left"
 
 
-__all__ = ["DropZone", "Connector", "SaveToBar", "ActionButton", "GlowProgress", "format_eta"]
+__all__ = ["DropZone", "Connector", "SaveToBar", "ActionButton", "PillButton", "StepBar", "GlowProgress",
+           "format_eta"]

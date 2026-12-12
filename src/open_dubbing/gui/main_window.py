@@ -2,24 +2,31 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
+from typing import List, Optional
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QThreadPool
-from PySide6.QtGui import QCloseEvent, QColor, QFont, QPainter, QPen, QRadialGradient
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMessageBox, QSizePolicy, QVBoxLayout,
-                               QWidget)
+from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QThreadPool, QUrl
+from PySide6.QtGui import (QCloseEvent, QColor, QDesktopServices, QFont, QKeySequence, QPainter, QPen,
+                           QRadialGradient, QShortcut)
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QMessageBox, QSizePolicy, QVBoxLayout, QWidget
 
 from .. import APP_NAME, __version__
 from ..engine import JobOptions, JobResult, MediaInfo, ProgressUpdate, Tools, ToolsMissing
 from . import icons, theme, winutil
-from .widgets import ActionButton, Connector, DropZone, GlowProgress, SaveToBar
+from .widgets import ActionButton, Connector, DropZone, GlowProgress, PillButton, SaveToBar, StepBar
 from .worker import JobThread, ProbeHub, ProbeTask
 
 
 class _Header(QWidget):
+    """Logo, name and tagline on the left; the three-step indicator on the right."""
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(64)
+        self.steps = StepBar()
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addStretch(1)
+        lay.addWidget(self.steps, 0, Qt.AlignmentFlag.AlignVCenter)
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -27,11 +34,11 @@ class _Header(QWidget):
         icons.app_logo(p, QRectF(0, 8, 46, 46))
         p.setFont(theme.font(24, QFont.Weight.Bold))
         p.setPen(theme.TEXT)
-        p.drawText(QRectF(62, 6, 400, 30), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, APP_NAME)
+        p.drawText(QRectF(62, 6, 360, 30), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, APP_NAME)
         p.setFont(theme.font(13))
         p.setPen(theme.MUTED)
-        p.drawText(QRectF(62, 34, 800, 22), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                   "Fills the missing parts of a dubbed video with the original audio")
+        p.drawText(QRectF(62, 34, 360, 22), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                   "Fill a dub's gaps with the original audio")
         p.end()
 
 
@@ -52,9 +59,10 @@ class MainWindow(QWidget):
     def __init__(self, tools: Optional[Tools] = None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(APP_NAME)
-        self.setMinimumSize(860, 660)
-        self.resize(1000, 720)
+        self.setMinimumSize(900, 700)
+        self.resize(1020, 740)
         self.setAutoFillBackground(False)
+        self.setAcceptDrops(True)                    # dropping anywhere on the window works too
 
         self.tools: Optional[Tools] = tools
         self.tools_error = ""
@@ -66,6 +74,7 @@ class MainWindow(QWidget):
         self.info = {"orig": None, "dub": None}          # type: dict
         self._tickets = {"orig": 0, "dub": 0}
         self._folder_auto = True                         # folder follows the original until the user picks one
+        self._faded_in = False
         self.job: Optional[JobThread] = None
         self.last_output = ""
         self.pool = QThreadPool.globalInstance()
@@ -78,58 +87,69 @@ class MainWindow(QWidget):
         self.orig_zone = DropZone("Original video", "Full, uncut, with its own audio",
                                   theme.ORIGINAL_ACCENT, "film")
         self.dub_zone = DropZone("Dubbed video", "Any video with the dubbed audio", theme.DUB_ACCENT, "voice")
+        self.swap_btn = Connector()
         self.save_bar = SaveToBar()
         self.button = ActionButton()
+        self.play_btn = PillButton("Play video", icons.play, theme.GREEN)
+        self.new_btn = PillButton("New video", icons.plus, theme.CYAN)
+        w = max(self.play_btn.width(), self.new_btn.width())     # same width: the main button stays centred
+        self.play_btn.setFixedWidth(w)
+        self.new_btn.setFixedWidth(w)
+        self.play_btn.setVisible(False)
+        self.new_btn.setVisible(False)
         self.progress = GlowProgress()
-        self.result_link = QLabel()
-        self.result_link.setTextFormat(Qt.TextFormat.RichText)
-        self.result_link.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.result_link.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.result_link.linkActivated.connect(self._reveal)
-        self.result_link.setFixedHeight(22)      # space is always reserved so nothing jumps
+        self.privacy_label = QLabel("Works offline  ·  your videos never leave this PC")
+        self.privacy_label.setStyleSheet(f"color: {theme.DIM.name()}; font-size: 11px;")
         self.version_label = QLabel(f"v{__version__}")
         self.version_label.setStyleSheet(f"color: {theme.DIM.name()}; font-size: 11px;")
+        self.orig_zone.setToolTip("The complete, uncut video with its own audio.\nDrop it here, or click to choose.")
+        self.dub_zone.setToolTip("The dubbed video: any video with the dubbed audio track.\n"
+                                 "Drop it here, or click to choose.")
+        self.button.setToolTip("Start (Ctrl+Enter)")
 
         # -------------------------------------------------------------- layout
         root = QVBoxLayout(self)
-        root.setContentsMargins(36, 22, 36, 18)
+        root.setContentsMargins(36, 22, 36, 16)
         root.setSpacing(0)
         root.addWidget(self.header)
-        root.addSpacing(18)
+        root.addSpacing(16)
 
         zones = QHBoxLayout()
-        zones.setSpacing(10)
+        zones.setSpacing(8)
         zones.addWidget(self.orig_zone, 1)
-        zones.addWidget(Connector())
+        zones.addWidget(self.swap_btn, 0, Qt.AlignmentFlag.AlignVCenter)
         zones.addWidget(self.dub_zone, 1)
         root.addLayout(zones, 1)
-        root.addSpacing(20)
+        root.addSpacing(18)
 
         save_row = QHBoxLayout()
         save_row.addStretch(1)
         save_row.addWidget(self.save_bar, 6)
         save_row.addStretch(1)
         root.addLayout(save_row)
-        root.addSpacing(18)
+        root.addSpacing(16)
 
         btn_row = QHBoxLayout()
+        btn_row.setSpacing(14)
         btn_row.addStretch(1)
+        btn_row.addWidget(self.play_btn)
         btn_row.addWidget(self.button)
+        btn_row.addWidget(self.new_btn)
         btn_row.addStretch(1)
         root.addLayout(btn_row)
-        root.addSpacing(18)
+        root.addSpacing(16)
 
         card = _Card()
         cl = QVBoxLayout(card)
         cl.setContentsMargins(14, 16, 14, 12)
-        cl.setSpacing(2)
+        cl.setSpacing(0)
         cl.addWidget(self.progress)
-        cl.addWidget(self.result_link)
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         root.addWidget(card)
         root.addSpacing(8)
 
         foot = QHBoxLayout()
+        foot.addWidget(self.privacy_label)
         foot.addStretch(1)
         foot.addWidget(self.version_label)
         root.addLayout(foot)
@@ -137,16 +157,27 @@ class MainWindow(QWidget):
         # -------------------------------------------------------------- signals
         self.orig_zone.fileSelected.connect(lambda p: self._choose("orig", p))
         self.dub_zone.fileSelected.connect(lambda p: self._choose("dub", p))
+        self.orig_zone.filesDropped.connect(self._assign_files)
+        self.dub_zone.filesDropped.connect(self._assign_files)
         self.orig_zone.cleared.connect(lambda: self._cleared("orig"))
         self.dub_zone.cleared.connect(lambda: self._cleared("dub"))
+        self.swap_btn.clicked.connect(self._swap)
         self.save_bar.folderChanged.connect(self._folder_picked)
         self.button.clicked.connect(self._on_button)
+        self.play_btn.clicked.connect(self._play)
+        self.new_btn.clicked.connect(self._new_job)
+
+        # keyboard shortcuts: Ctrl+O adds the next missing video, Ctrl+Enter starts, Esc stops
+        for seq, fn in (("Ctrl+O", self._browse_next), ("Ctrl+Return", self._shortcut_start),
+                        ("Ctrl+Enter", self._shortcut_start), ("Esc", self._shortcut_stop)):
+            sc = QShortcut(QKeySequence(seq), self)
+            sc.activated.connect(fn)
 
         if self.tools_error:
             self.progress.reset("ffmpeg is missing – please reinstall Open Dubbing")
         self._refresh()
 
-    # ================================================================ background
+    # ================================================================ look
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -160,6 +191,51 @@ class MainWindow(QWidget):
             g.setColorAt(1, theme.alpha(col, 0.0))
             p.fillRect(self.rect(), g)
         p.end()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if not self._faded_in:                       # one gentle fade-in when the window first appears
+            self._faded_in = True
+            self.setWindowOpacity(0.0)
+            self._fade = QPropertyAnimation(self, b"windowOpacity", self)
+            self._fade.setDuration(320)
+            self._fade.setStartValue(0.0)
+            self._fade.setEndValue(1.0)
+            self._fade.setEasingCurve(QEasingCurve.Type.OutCubic)
+            self._fade.start()
+
+    # ================================================================ drag & drop anywhere
+    def dragEnterEvent(self, e):
+        md = e.mimeData()
+        if not self.running and md.hasUrls() and any(u.isLocalFile() for u in md.urls()):
+            e.acceptProposedAction()
+        else:
+            e.ignore()
+
+    def dropEvent(self, e):
+        files = [os.path.normpath(u.toLocalFile()) for u in e.mimeData().urls() if u.isLocalFile()]
+        files = [f for f in files if os.path.isfile(f)]
+        if files:
+            e.acceptProposedAction()
+            self._assign_files(files)
+
+    def _assign_files(self, files: List[str]):
+        """Files dropped on the window (or several on one box): two files are sorted so the larger one is
+        the original (the uncut video is almost always bigger); one file goes to the next empty box."""
+        if self.running or not files:
+            return
+        if len(files) >= 2:
+            a, b = files[0], files[1]
+            try:
+                if os.path.getsize(b) > os.path.getsize(a):
+                    a, b = b, a
+            except OSError:
+                pass
+            self._choose("orig", a)
+            self._choose("dub", b)
+        else:
+            which = "orig" if not self.orig_zone.path else ("dub" if not self.dub_zone.path else "orig")
+            self._choose(which, files[0])
 
     # ================================================================ files
     def _zone(self, which: str) -> DropZone:
@@ -225,6 +301,40 @@ class MainWindow(QWidget):
         self._clear_result()
         self._refresh()
 
+    def _swap(self):
+        """Exchange the two videos (the round button between the boxes)."""
+        if self.running:
+            return
+        a, b = self.orig_zone.path, self.dub_zone.path
+        if not a and not b:
+            return
+        for which in ("orig", "dub"):
+            self._tickets[which] += 1
+            self.info[which] = None
+            self._zone(which).clear()
+        if self._folder_auto:
+            self.save_bar.set_folder("")
+        self._clear_result()
+        if b:
+            self._choose("orig", b)
+        if a:
+            self._choose("dub", a)
+        self._refresh()
+
+    def _new_job(self):
+        """'New video': empty both boxes for the next film (the export folder stays if it was chosen)."""
+        if self.running:
+            return
+        for which in ("orig", "dub"):
+            self._tickets[which] += 1
+            self.info[which] = None
+            self._zone(which).clear()
+        if self._folder_auto:
+            self.save_bar.set_folder("")
+        self.last_output = ""
+        self.progress.reset()
+        self._refresh()
+
     # ================================================================ state
     @property
     def running(self) -> bool:
@@ -235,14 +345,40 @@ class MainWindow(QWidget):
                 and self.info["orig"] is not None and self.info["dub"] is not None
                 and bool(self.save_bar.folder))
 
+    def _step_levels(self) -> List[int]:
+        """For the three-step indicator: 2 = done, 1 = the step to do next, 0 = later."""
+        if self.running:
+            return [2, 2, 1]
+        if self.progress.state == "done":
+            return [2, 2, 2]
+        lv = [2 if self.orig_zone.ready else 0, 2 if self.dub_zone.ready else 0, 0]
+        for i in range(3):
+            if lv[i] == 0:
+                lv[i] = 1
+                break
+        return lv
+
+    def _set_result_actions(self, on: bool):
+        self.play_btn.setVisible(on)
+        self.new_btn.setVisible(on)
+
     def _refresh(self):
         busy = self.running
+        self.header.steps.set_levels(self._step_levels())
         for z in (self.orig_zone, self.dub_zone):
             z.set_interactive(not busy)
+        self.swap_btn.set_interactive(not busy)
         self.save_bar.set_interactive(not busy)
         if busy:
             return
+        if self.progress.state == "done" and self.last_output:
+            self.button.set_mode("done", "Show in folder")
+            self.button.setToolTip("Open the folder with the finished video")
+            self._set_result_actions(True)
+            return
+        self._set_result_actions(False)
         self.button.set_mode("start", "Start")
+        self.button.setToolTip("Start (Ctrl+Enter)")
         self.button.setEnabled(self._ready())
         if self.progress.state == "idle":
             hint = ""
@@ -262,12 +398,32 @@ class MainWindow(QWidget):
     def _clear_result(self):
         if not self.running and self.progress.state != "idle":
             self.progress.reset()
-        self.result_link.setText("")
+
+    # ================================================================ keyboard
+    def _browse_next(self):
+        if self.running:
+            return
+        if not self.orig_zone.path:
+            self.orig_zone.browse()
+        elif not self.dub_zone.path:
+            self.dub_zone.browse()
+        else:
+            self.orig_zone.browse()
+
+    def _shortcut_start(self):
+        if not self.running and self.button.mode == "start" and self._ready():
+            self._start()
+
+    def _shortcut_stop(self):
+        if self.running:
+            self._ask_cancel()
 
     # ================================================================ job
     def _on_button(self):
         if self.running:
             self._ask_cancel()
+        elif self.button.mode == "done":
+            self._reveal()
         elif self._ready():
             self._start()
 
@@ -283,9 +439,10 @@ class MainWindow(QWidget):
         self.job.failed.connect(self._on_failed)
         self.job.cancelled.connect(self._on_cancelled)
         self.job.finished.connect(self._on_thread_finished)
-        self.result_link.setText("")
+        self._set_result_actions(False)
         self.progress.start()
         self.button.set_mode("cancel", "Cancel")
+        self.button.setToolTip("Stop (Esc)")
         self._refresh()
         winutil.keep_awake(True)
         self.job.start()
@@ -310,11 +467,7 @@ class MainWindow(QWidget):
 
     def _on_success(self, r: JobResult):
         self.last_output = r.output_path
-        name = os.path.basename(r.output_path)
-        self.progress.finish(f"Saved as  {name}")
-        link = theme.CYAN.name()
-        self.result_link.setText(f'<a href="reveal" style="color:{link}; text-decoration:none; font-weight:600;">'
-                                 f'Show in folder</a>')
+        self.progress.finish(f"Saved as  {os.path.basename(r.output_path)}")
         QApplication.alert(self)
 
     def _on_failed(self, message: str, details: str):
@@ -339,6 +492,10 @@ class MainWindow(QWidget):
     def _reveal(self, _=None):
         if self.last_output and os.path.exists(self.last_output):
             winutil.reveal_in_folder(self.last_output)
+
+    def _play(self):
+        if self.last_output and os.path.exists(self.last_output):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(self.last_output))
 
     # ================================================================ close
     def closeEvent(self, e: QCloseEvent):

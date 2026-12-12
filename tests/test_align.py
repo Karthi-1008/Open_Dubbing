@@ -3,8 +3,8 @@ import math
 import numpy as np
 import pytest
 
-from opendubbing.engine import Cancelled, CancelToken, MatchError
-from opendubbing.engine.align import SR, align, quantize_ratio, viterbi, path_runs
+from open_dubbing.engine import Cancelled, CancelToken, MatchError
+from open_dubbing.engine.align import SR, align, quantize_ratio, viterbi, path_runs
 from synth import F, dub_from, film, offset_at
 
 PAL = 25 / (24000 / 1001)

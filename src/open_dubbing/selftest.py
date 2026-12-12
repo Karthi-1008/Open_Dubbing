@@ -173,7 +173,7 @@ def run_self_test(full: bool = True, log=print) -> bool:
     log(f"version: {tools.version()}")
     if not full:
         return True
-    with tempfile.TemporaryDirectory(prefix="opendubbing-selftest-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="open-dubbing-selftest-") as tmp:
         media = make_media(tools, os.path.join(tmp, "media"), duration=180, section=20, speed=PAL)
         out_dir = os.path.join(tmp, "out")
         os.makedirs(out_dir)

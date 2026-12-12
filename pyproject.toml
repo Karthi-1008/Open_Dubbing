@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "opendubbing"
+name = "open-dubbing"
 dynamic = ["version"]
 description = "Put a dub's audio onto the full, uncut original video, filling every gap with the original audio."
 readme = "README.md"
@@ -19,19 +19,19 @@ dev = ["pytest>=8", "pyflakes>=3", "pillow>=10"]
 build = ["pyinstaller==6.16.0"]
 
 [project.scripts]
-opendubbing-cli = "opendubbing.cli:main"
+open-dubbing-cli = "open_dubbing.cli:main"
 
 [project.gui-scripts]
-opendubbing = "opendubbing.gui.app:main"
+open-dubbing = "open_dubbing.gui.app:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "opendubbing.__version__" }
+version = { attr = "open_dubbing.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"opendubbing.gui" = ["assets/fonts/*"]
+"open_dubbing.gui" = ["assets/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

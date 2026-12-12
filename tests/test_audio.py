@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from opendubbing.engine import CancelToken
-from opendubbing.engine.align import Alignment, Piece
-from opendubbing.engine.audio import SR, level_gain, plan_output, render
+from open_dubbing.engine import CancelToken
+from open_dubbing.engine.align import Alignment, Piece
+from open_dubbing.engine.audio import SR, level_gain, plan_output, render
 
 
 def _render(O, T, segs, gain=1.0, fade_ms=40):

@@ -21,6 +21,51 @@ from .tools import CancelToken, Tools, drain, tail
 THUMB = 16
 Crop = Optional[Tuple[int, int, int, int]]  # (w, h, x, y)
 
+_BAR_LEVEL = 24      # a bar is at most this bright in every sampled frame
+_BAR_WIDTH = 96      # width of the small frames used to find the bars ourselves
+
+
+def _sample_gray(tools: Tools, info: MediaInfo, frac: float, token: CancelToken,
+                 width: int = _BAR_WIDTH) -> Optional[np.ndarray]:
+    """One frame near ``frac`` of the video, as a small grey picture."""
+    if info.width <= 0 or info.height <= 0:
+        return None
+    h = max(2, int(round(width * info.height / info.width)) // 2 * 2)
+    rc, out, _ = tools.run(tools.ffmpeg_args(
+        "-ss", f"{info.duration * frac:.2f}", "-i", info.path, "-frames:v", "1",
+        "-map", f"0:{info.vidx}", "-an", "-sn", "-dn",
+        "-vf", f"scale={width}:{h}:flags=area,format=gray", "-f", "rawvideo", "-"), token)
+    if rc != 0 or len(out) < width * h:
+        return None
+    return np.frombuffer(out[: width * h], np.uint8).reshape(h, width)
+
+
+def _detect_bars(tools: Tools, info: MediaInfo, token: CancelToken) -> Crop:
+    """Letterbox/pillarbox bars found from the picture itself (no cropdetect needed).
+
+    Some LGPL ffmpeg builds ship without the cropdetect filter, so a few small frames are
+    read and the rows and columns that stay black in all of them are trimmed.
+    """
+    frames = [f for f in (_sample_gray(tools, info, frac, token)
+                          for frac in (0.12, 0.37, 0.62, 0.87)) if f is not None]
+    if not frames:
+        return None
+    h, w = frames[0].shape
+    bright = np.max(np.stack(frames).astype(np.int16), axis=0)
+    rows = np.where(bright.max(axis=1) >= _BAR_LEVEL)[0]
+    cols = np.where(bright.max(axis=0) >= _BAR_LEVEL)[0]
+    if not len(rows) or not len(cols):
+        return None
+    sx, sy = info.width / w, info.height / h
+    x0, y0 = int(round(cols[0] * sx)), int(round(rows[0] * sy))
+    cw = int(round((cols[-1] + 1) * sx)) - x0
+    ch = int(round((rows[-1] + 1) * sy)) - y0
+    if cw * ch < 0.3 * info.width * info.height:
+        return None
+    if cw >= info.width * 0.98 and ch >= info.height * 0.98:
+        return None
+    return (cw - cw % 2, ch - ch % 2, x0, y0)
+
 
 def detect_crop(tools: Tools, info: MediaInfo, token: CancelToken) -> Crop:
     """Union of ffmpeg cropdetect boxes at several points -> letterbox/pillarbox bars removed."""
@@ -37,7 +82,7 @@ def detect_crop(tools: Tools, info: MediaInfo, token: CancelToken) -> Crop:
             if w > 0 and h > 0:
                 boxes.append((x, y, x + w, y + h))
     if not boxes:
-        return None
+        return _detect_bars(tools, info, token)
     x0 = min(b[0] for b in boxes)
     y0 = min(b[1] for b in boxes)
     x1 = max(b[2] for b in boxes)

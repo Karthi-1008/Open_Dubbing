@@ -30,10 +30,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
-          $code = (python -c "import sys; sys.path.insert(0,'src'); import opendubbing; print(opendubbing.__version__)").Trim()
+          $code = (python -c "import sys; sys.path.insert(0,'src'); import open_dubbing; print(open_dubbing.__version__)").Trim()
           $tag = "${{ github.ref_name }}".TrimStart('v')
           if ($code -ne $tag) {
-            Write-Error "Tag is v$tag but src/opendubbing/__init__.py says $code. Fix one of them (and CHANGELOG.md) and tag again."
+            Write-Error "Tag is v$tag but src/open_dubbing/__init__.py says $code. Fix one of them (and CHANGELOG.md) and tag again."
             exit 1
           }
 

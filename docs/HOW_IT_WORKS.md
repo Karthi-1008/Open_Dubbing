@@ -102,7 +102,7 @@ of the truth.
 
 ## Safety and failure handling
 
-* The inputs are only read. A temporary folder `.opendubbing-tmp-*` is created **inside the export folder** (same disk,
+* The inputs are only read. A temporary folder `.open-dubbing-tmp-*` is created **inside the export folder** (same disk,
   so the final rename is instant); it is removed in a `finally` block (retried on Windows, where antivirus can hold
   files briefly).
 * Cancel: one `CancelToken` is shared by every stage; cancelling kills the running ffmpeg processes and unwinds.
@@ -122,5 +122,5 @@ of the truth.
 | `tests/test_end_to_end.py` | full jobs on generated films (cut dub; PAL + letterboxed dub), output checked second by second against the known truth; cancel; error cases; CLI |
 | `tests/test_gui.py` | the window offscreen: every progress state, bad files, a full job and a cancel through the UI |
 
-`opendubbing --self-test` runs the same kind of end-to-end check inside the installed app, so a built exe can prove
+`python -m open_dubbing --self-test` runs the same kind of end-to-end check inside the installed app, so a built exe can prove
 itself on the user's machine.

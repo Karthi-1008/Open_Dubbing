@@ -11,9 +11,16 @@ steps; the owner cannot debug a broken exe.
   and bundles it.
 * The Windows build scripts (`scripts/*.ps1`, `build.bat`) and the GitHub workflows were written and
   reviewed carefully, but **they were not run on Windows by the author** (the author only had Linux).
-  Everything else was run: the engine, the window, the tests (33 passed on Linux) and a frozen PyInstaller build
-  on Linux whose built-in self-test passed. **The first Windows run is the real test.** If it fails, section 6
-  lists the likely causes. Fix the cause, keep the rest as it is.
+  The engine, the tests and a frozen PyInstaller build were run on Linux before the last UI revision
+  (33 tests passed).
+* **The latest UI revision was reviewed by reading only; it was never executed** (step indicator, swap button,
+  drop-anywhere, keyboard shortcuts and focus rings, the finished-state buttons, fade-in; mainly
+  `src/open_dubbing/gui/widgets.py`, `src/open_dubbing/gui/main_window.py`, `src/open_dubbing/gui/icons.py` and three new tests at
+  the end of `tests/test_gui.py`). **The first CI run (Ubuntu tests + Windows build) is the real test.** The suite
+  should now have **36 tests**. If the GUI tests fail, fix the cause in the GUI files; do not touch
+  `src/open_dubbing/engine/`. Section 6 lists other likely causes. Fix the cause, keep the rest as it is.
+* Run `python -m pyflakes src tests scripts packaging` first (CI does the same): a typo or an unused name is the most
+  likely kind of mistake in code that was never run.
 * Two routes. **Route A (GitHub Actions) is preferred** because it needs nothing installed on the owner's PC.
   Use Route B if Actions is unavailable or the owner wants a local build.
 
@@ -23,26 +30,26 @@ Needed tools: `git`, and for Route A the GitHub CLI `gh` (logged in: `gh auth st
 ## 1. Look before you start (2 minutes)
 
 ```bash
-unzip opendubbing-repo.zip && cd opendubbing-repo        # or wherever the zip was extracted
+unzip open-dubbing-repo.zip && cd open-dubbing-repo        # or wherever the zip was extracted
 ls                                                # README.md, AGENT_INSTRUCTIONS.md, pyproject.toml, src/, tests/, ...
-grep -n "__version__" src/opendubbing/__init__.py     # __version__ = "1.0.0"
+grep -n "__version__" src/open_dubbing/__init__.py     # __version__ = "1.0.0"
 grep -n "^## \[" CHANGELOG.md                     # the top entry must match that version
 ```
 
-The release version is the single line in `src/opendubbing/__init__.py`. The Git tag must be `v` + that version
+The release version is the single line in `src/open_dubbing/__init__.py`. The Git tag must be `v` + that version
 (`v1.0.0`); the release workflow refuses to build if they differ.
 
 ## 2. Route A: GitHub Actions builds and publishes the exe (recommended)
 
 ### 2.1 Create the repository and push
 
-Pick a repository name (suggestion: `opendubbing`) and whether it is public or private. Ask the owner only if they
+Pick a repository name (suggestion: `open-dubbing`) and whether it is public or private. Ask the owner only if they
 have not said.
 
 ```bash
 git init -b main
-gh repo create opendubbing --public --source . --remote origin --description "Fill the gaps of a dubbed video with the original audio (Windows app)"
-SLUG=$(gh repo view --json nameWithOwner -q .nameWithOwner)    # e.g. owner/opendubbing
+gh repo create open-dubbing --public --source . --remote origin --description "Fill the gaps of a dubbed video with the original audio (Windows app)"
+SLUG=$(gh repo view --json nameWithOwner -q .nameWithOwner)    # e.g. owner/open-dubbing
 sed -i "s#OWNER/REPO#$SLUG#g" README.md                        # fixes the badge and download links
 git add -A
 git commit -m "Open Dubbing 1.0.0"
@@ -133,7 +140,7 @@ paste `RELEASE_NOTES.md` → *Publish*.
 
 ## 4. Releasing later versions
 
-1. Change `__version__` in `src/opendubbing/__init__.py`.
+1. Change `__version__` in `src/open_dubbing/__init__.py`.
 2. Add a section at the top of `CHANGELOG.md` with the heading `## [X.Y.Z] - YYYY-MM-DD` (the release notes are
    cut from it automatically).
 3. Commit, push, wait for CI, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
@@ -145,7 +152,7 @@ paste `RELEASE_NOTES.md` → *Publish*.
 * Do not turn on UPX, and do not make the exe a console app. UPX increases antivirus false positives; the app
   is intentionally a window app.
 * Do not add settings files, logs, JSON, telemetry or network calls. The app is deliberately stateless.
-* Do not edit `src/opendubbing/engine/` constants (`SWITCH_PENALTY`, thresholds, `FEATURE_FPS`, ...) unless you re-run
+* Do not edit `src/open_dubbing/engine/` constants (`SWITCH_PENALTY`, thresholds, `FEATURE_FPS`, ...) unless you re-run
   the full tests (`python -m pytest -q`) and they pass. They were tuned on real and synthetic films.
 * Never commit `vendor/`, `dist/`, `build/`, `.venv*` (they are in `.gitignore`).
 * Keep the pinned versions in `requirements-build.txt` together (PySide6, numpy, PyInstaller); bump them in one
@@ -159,10 +166,10 @@ paste `RELEASE_NOTES.md` → *Publish*.
 | `get_ffmpeg.ps1`: "Could not find a win64 LGPL shared build" | The BtbN release layout changed. Open https://github.com/BtbN/FFmpeg-Builds/releases/tag/latest, copy the link of a file named `ffmpeg-n<ver>-latest-win64-lgpl-shared-<ver>.zip`, and set `FFMPEG_URL` to it (optionally `FFMPEG_SHA256`). In Actions, add it as `env:` on the build step. |
 | "Checksum mismatch" | Partial or changed download. Run again. If it persists, set `FFMPEG_URL` to a different file and `FFMPEG_SHA256` to its hash. |
 | `build_windows.ps1`: "Command failed ... python" / not 64-bit | Install 64-bit Python 3.12 from python.org and pass `-Python "C:\Path\to\python.exe"`. |
-| PyInstaller: `ModuleNotFoundError` for a Qt module at run time | The spec excludes unused Qt modules in `EXCLUDES` (`packaging/opendubbing.spec`). Remove the named module from that list. |
+| PyInstaller: `ModuleNotFoundError` for a Qt module at run time | The spec excludes unused Qt modules in `EXCLUDES` (`packaging/open_dubbing.spec`). Remove the named module from that list. |
 | Self-test fails | Open `dist\release\selftest-single-file.txt` (the report). "ffmpeg not found" means FFmpeg was not bundled: check `vendor\ffmpeg\ffmpeg.exe` exists and the spec found it. "wrong" > 0 or a sync error means the engine changed; revert the change. |
 | Self-test passes but the exe is deleted or does nothing on the owner's PC | Antivirus quarantine (unsigned exe). Restore it and add an exception, or send the portable zip. Code signing (e.g. SignPath, Azure Trusted Signing) is the real fix and out of scope here. |
-| Release workflow: "Tag is vX but src/opendubbing/__init__.py says Y" | Version and tag differ. Fix the version, commit, delete the tag (`git push --delete origin vX`, `git tag -d vX`) and tag again. |
+| Release workflow: "Tag is vX but src/open_dubbing/__init__.py says Y" | Version and tag differ. Fix the version, commit, delete the tag (`git push --delete origin vX`, `git tag -d vX`) and tag again. |
 | Release job is green but there is no Release | Workflow permissions. Repository → Settings → Actions → General → *Workflow permissions* → *Read and write*. Re-run the job. Check that the tag name starts with `v`. |
 | `git push` of the tag does nothing | The tag already exists. Use a new version, or delete the tag first (above). |
 | CI Ubuntu job: Qt can't load `libEGL`/`libxkbcommon` | Add the missing package to the `apt-get install` line in `ci.yml`. |
@@ -174,7 +181,10 @@ paste `RELEASE_NOTES.md` → *Publish*.
 - [ ] The GitHub Release `Open Dubbing v<version>` exists with the `.exe`, the `-portable.zip` and `SHA256SUMS.txt`.
 - [ ] The downloaded exe's checksum matches `SHA256SUMS.txt`, and `--self-test` exits with 0 and ends with
       `SELF-TEST PASSED`.
-- [ ] The README on GitHub shows the screenshot, and the download link opens the latest release.
+- [ ] The README on GitHub shows the banner, the app illustration and the timeline (they are SVG files in
+      `docs/assets/`), the Mermaid diagram renders, and the download buttons open the latest release.
+      (`docs/assets/app-preview.svg` is a drawn illustration, not a screenshot. Optionally replace it with a real
+      screenshot of the exe and change the one `<img>` line in `README.md`.)
 - [ ] You told the owner: the release link, the SmartScreen note ("More info → Run anyway"), and anything that
       did not work.
 

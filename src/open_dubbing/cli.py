@@ -1,6 +1,6 @@
 """Command-line interface (same engine as the app), handy for scripting and testing.
 
-    python -m opendubbing --cli ORIGINAL DUB [-o FOLDER]
+    python -m open_dubbing --cli ORIGINAL DUB [-o FOLDER]
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .engine import Cancelled, CancelToken, OpenDubbingError, JobOptions, run_jo
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="opendubbing", description="Put a dub's audio onto the full uncut "
+    ap = argparse.ArgumentParser(prog="open-dubbing", description="Put a dub's audio onto the full uncut "
                                  "original video, filling every missing part with the original audio.")
     ap.add_argument("original", help="the complete, uncut video (with its original audio)")
     ap.add_argument("dub", help="the dubbed video (may be cut, censored or trimmed)")

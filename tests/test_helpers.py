@@ -2,9 +2,9 @@ import os
 
 import pytest
 
-from opendubbing.engine.media import MediaInfo, human_size
-from opendubbing.engine.pipeline import default_output_name, unique_path
-from opendubbing.engine.progress import STAGES, Progress
+from open_dubbing.engine.media import MediaInfo, human_size
+from open_dubbing.engine.pipeline import default_output_name, unique_path
+from open_dubbing.engine.progress import STAGES, Progress
 
 
 def _info(path, lang=""):

@@ -1,10 +1,10 @@
-"""Write build/version_info.txt (the Windows 'Details' tab of OpenDubbing.exe) from opendubbing.__version__."""
+"""Write build/version_info.txt (the Windows 'Details' tab of OpenDubbing.exe) from open_dubbing.__version__."""
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from opendubbing import APP_NAME, EXE_NAME, __version__  # noqa: E402
+from open_dubbing import APP_NAME, APP_SLUG, __version__  # noqa: E402
 
 TEMPLATE = """# UTF-8
 VSVersionInfo(
@@ -17,7 +17,7 @@ VSVersionInfo(
       StringStruct('FileVersion', '{v}'),
       StringStruct('InternalName', '{name}'),
       StringStruct('LegalCopyright', 'MIT License. Includes FFmpeg (LGPL) and Qt (LGPL).'),
-      StringStruct('OriginalFilename', '{exe}.exe'),
+      StringStruct('OriginalFilename', '{slug}.exe'),
       StringStruct('ProductName', '{name}'),
       StringStruct('ProductVersion', '{v}')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
@@ -31,7 +31,7 @@ def main() -> Path:
     nums += [0] * (4 - len(nums))
     out = ROOT / "build" / "version_info.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(TEMPLATE.format(t=tuple(nums), v=__version__, name=APP_NAME, exe=EXE_NAME), encoding="utf-8")
+    out.write_text(TEMPLATE.format(t=tuple(nums), v=__version__, name=APP_NAME, slug=APP_SLUG), encoding="utf-8")
     print(f"wrote {out}")
     return out
 

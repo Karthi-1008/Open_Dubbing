@@ -10,7 +10,7 @@ Each keeps its own licence.
 | **NumPy** | the picture-matching maths | BSD 3-Clause | https://numpy.org |
 | **Python** | runtime | PSF License | https://www.python.org |
 | **PyInstaller** (bootloader) | turning the app into an exe | GPL v2 with the bootloader exception (the exe is not GPL) | https://pyinstaller.org |
-| **Inter** typeface | text in the window | SIL Open Font License 1.1 | https://rsms.me/inter/ (licence: `src/opendubbing/gui/assets/fonts/OFL.txt`) |
+| **Inter** typeface | text in the window | SIL Open Font License 1.1 | https://rsms.me/inter/ (licence: `src/open_dubbing/gui/assets/fonts/OFL.txt`) |
 
 ## LGPL components (FFmpeg and Qt)
 
