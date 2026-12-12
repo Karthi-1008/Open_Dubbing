@@ -1,0 +1,29 @@
+# build output
+build/
+dist/
+vendor/
+*.spec.bak
+*.egg-info/
+
+# environments
+.venv/
+.venv-*/
+venv/
+env/
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Open Dubbing leftovers (temp folders live next to the output while a job runs)
+.opendubbing-tmp-*/
+*.partial.mkv

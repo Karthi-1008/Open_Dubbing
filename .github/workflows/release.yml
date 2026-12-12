@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag like v1.0.0 and this builds OpenDubbing.exe on Windows and attaches it to a GitHub Release.
+# You can also start it by hand (Actions -> Release -> Run workflow): then the files are only
+# attached to the run, not published.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write        # needed to create the Release and upload the files
+
+jobs:
+  windows:
+    name: Build Windows release
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+
+      - name: The tag must match the version in the code
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $code = (python -c "import sys; sys.path.insert(0,'src'); import opendubbing; print(opendubbing.__version__)").Trim()
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          if ($code -ne $tag) {
+            Write-Error "Tag is v$tag but src/opendubbing/__init__.py says $code. Fix one of them (and CHANGELOG.md) and tag again."
+            exit 1
+          }
+
+      - name: Build (tests, exe, portable zip, self-test of the built exe)
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/build_windows.ps1 -NoVenv
+
+      - name: Keep the files with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenDubbing-windows
+          path: dist/release/*
+          if-no-files-found: error
+
+      - name: Publish the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Open Dubbing ${{ github.ref_name }}
+          body_path: dist/release/RELEASE_NOTES.md
+          files: |
+            dist/release/OpenDubbing-*-win64.exe
+            dist/release/OpenDubbing-*-win64-portable.zip
+            dist/release/SHA256SUMS.txt
+          fail_on_unmatched_files: true

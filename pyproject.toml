@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opendubbing"
+dynamic = ["version"]
+description = "Put a dub's audio onto the full, uncut original video, filling every gap with the original audio."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24,<3",
+    "PySide6-Essentials>=6.6,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyflakes>=3", "pillow>=10"]
+build = ["pyinstaller==6.16.0"]
+
+[project.scripts]
+opendubbing-cli = "opendubbing.cli:main"
+
+[project.gui-scripts]
+opendubbing = "opendubbing.gui.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "opendubbing.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"opendubbing.gui" = ["assets/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-ra"
+markers = [
+    "slow: end-to-end tests that encode and process real video (need ffmpeg)",
+    "gui: tests that need PySide6",
+]

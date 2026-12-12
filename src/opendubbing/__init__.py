@@ -1,0 +1,11 @@
+"""Open Dubbing - put a dub's audio onto the full, uncut original video.
+
+Every part of the film that the dubbed version is missing (intro, censored cuts,
+credits) is filled with the original audio, and the dub audio is placed in sync
+everywhere else.
+"""
+
+__version__ = "1.0.0"
+APP_NAME = "Open Dubbing"
+EXE_NAME = "OpenDubbing"
+APP_ID = "OpenDubbing.Desktop.1"

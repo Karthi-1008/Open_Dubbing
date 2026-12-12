@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-linux:
+    name: Tests (Ubuntu, full incl. end-to-end)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - name: System packages (ffmpeg + libraries Qt needs headless)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libgl1 libxkbcommon0 \
+            libfontconfig1 libdbus-1-3 libglib2.0-0
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-build.txt pyflakes
+      - name: Lint (pyflakes)
+        run: python -m pyflakes src tests scripts packaging
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+
+  build-windows:
+    name: Build and self-test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - name: Build (unit tests, exe, self-test)
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/build_windows.ps1 -NoVenv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenDubbing-windows-ci
+          path: dist/release/*
+          retention-days: 7
+          if-no-files-found: error
