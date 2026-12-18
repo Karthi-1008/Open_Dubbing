@@ -142,6 +142,34 @@ def swap(p: QPainter, r: QRectF, color: QColor) -> None:
     p.drawLine(QPointF(x0 + a, y2 + a), QPointF(x0, y2))
 
 
+def verify(p: QPainter, r: QRectF, color: QColor) -> None:
+    """Shield with a tick: 'verify the result'."""
+    w = r.width()
+    path = QPainterPath()
+    top, bot = r.top() + w * 0.1, r.top() + w * 0.92
+    cx = r.center().x()
+    path.moveTo(cx, top)
+    path.lineTo(r.right() - w * 0.14, top + w * 0.14)
+    path.lineTo(r.right() - w * 0.14, top + w * 0.46)
+    path.quadTo(r.right() - w * 0.14, bot - w * 0.12, cx, bot)
+    path.quadTo(r.left() + w * 0.14, bot - w * 0.12, r.left() + w * 0.14, top + w * 0.46)
+    path.lineTo(r.left() + w * 0.14, top + w * 0.14)
+    path.closeSubpath()
+    p.setPen(_pen(color, w * 0.08))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawPath(path)
+    check(p, QRectF(r.left() + w * 0.1, r.top() + w * 0.06, w * 0.8, w * 0.8), color, w * 0.08)
+
+
+def copy(p: QPainter, r: QRectF, color: QColor) -> None:
+    """Two overlapping sheets: 'copy'."""
+    w = r.width()
+    p.setPen(_pen(color, w * 0.08))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawRoundedRect(QRectF(r.left() + w * 0.34, r.top() + w * 0.12, w * 0.5, w * 0.58), w * 0.08, w * 0.08)
+    p.drawRoundedRect(QRectF(r.left() + w * 0.16, r.top() + w * 0.3, w * 0.5, w * 0.58), w * 0.08, w * 0.08)
+
+
 def app_logo(p: QPainter, r: QRectF) -> None:
     """Rounded square with a waveform whose middle bars 'fill the gap' in a second colour."""
     w = r.width()

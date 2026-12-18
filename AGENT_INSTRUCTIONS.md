@@ -13,12 +13,18 @@ steps; the owner cannot debug a broken exe.
   reviewed carefully, but **they were not run on Windows by the author** (the author only had Linux).
   The engine, the tests and a frozen PyInstaller build were run on Linux before the last UI revision
   (33 tests passed).
-* **The latest UI revision was reviewed by reading only; it was never executed** (step indicator, swap button,
-  drop-anywhere, keyboard shortcuts and focus rings, the finished-state buttons, fade-in; mainly
-  `src/open_dubbing/gui/widgets.py`, `src/open_dubbing/gui/main_window.py`, `src/open_dubbing/gui/icons.py` and three new tests at
-  the end of `tests/test_gui.py`). **The first CI run (Ubuntu tests + Windows build) is the real test.** The suite
-  should now have **36 tests**. If the GUI tests fail, fix the cause in the GUI files; do not touch
-  `src/open_dubbing/engine/`. Section 6 lists other likely causes. Fix the cause, keep the rest as it is.
+* **Two revisions were written without being executed** (reviewed by reading only):
+  1. the UI redesign: step indicator, swap button, drop-anywhere, shortcuts, focus rings, finished-state buttons,
+     fade-in (`gui/widgets.py`, `gui/main_window.py`, `gui/icons.py`);
+  2. the **Verify** feature: `engine/verify.py`, the `verify` CLI command, `gui/report.py` (report window, gauge,
+     result strip), `gui/fx.py` (confetti), `VerifyThread` in `gui/worker.py`, the Verify/Copy/Play/New buttons,
+     the "Check a video…" link, and the GitHub Pages site in `site/` with `.github/workflows/pages.yml`.
+
+  **The first CI run (Ubuntu tests + Windows build) is the real test.** The suite should now have **50 tests**
+  (36 before, plus 9 pure-number tests and 2 end-to-end tests in `tests/test_verify.py`, plus 3 GUI tests).
+  If something fails, fix the cause in the new files first; do not touch the matching constants in
+  `src/open_dubbing/engine/align.py`. `engine/verify.py` is only a reader of finished files, so a failure there
+  never endangers the dubbing engine. Section 6 lists other likely causes. Fix the cause, keep the rest as it is.
 * Run `python -m pyflakes src tests scripts packaging` first (CI does the same): a typo or an unused name is the most
   likely kind of mistake in code that was never run.
 * Two routes. **Route A (GitHub Actions) is preferred** because it needs nothing installed on the owner's PC.
@@ -51,6 +57,8 @@ git init -b main
 gh repo create open-dubbing --public --source . --remote origin --description "Fill the gaps of a dubbed video with the original audio (Windows app)"
 SLUG=$(gh repo view --json nameWithOwner -q .nameWithOwner)    # e.g. owner/open-dubbing
 sed -i "s#OWNER/REPO#$SLUG#g" README.md                        # fixes the badge and download links
+OWNER_LC=$(echo "$SLUG" | cut -d/ -f1 | tr 'A-Z' 'a-z'); REPO_NAME=$(echo "$SLUG" | cut -d/ -f2)
+sed -i "s#OWNER\.github\.io/REPO#${OWNER_LC}.github.io/${REPO_NAME}#g" README.md   # the website link
 git add -A
 git commit -m "Open Dubbing 1.0.0"
 git push -u origin main
@@ -61,6 +69,8 @@ PowerShell version of the `sed` line:
 ```powershell
 $slug = gh repo view --json nameWithOwner -q .nameWithOwner
 [IO.File]::WriteAllText("README.md", ((Get-Content README.md -Raw) -replace 'OWNER/REPO', $slug), (New-Object Text.UTF8Encoding($false)))
+$o, $r = $slug.Split('/'); $o = $o.ToLower()
+[IO.File]::WriteAllText("README.md", ((Get-Content README.md -Raw) -replace 'OWNER\.github\.io/REPO', "$o.github.io/$r"), (New-Object Text.UTF8Encoding($false)))
 ```
 
 Check that nothing unwanted is tracked: `git ls-files | grep -E "^(vendor|dist|build)/"` must print nothing.
@@ -190,3 +200,17 @@ paste `RELEASE_NOTES.md` → *Publish*.
 
 If something cannot be completed, say exactly which step failed and what you saw. Do not claim success without the
 self-test result.
+
+## 8. GitHub Pages website (optional, recommended)
+
+The site is plain HTML, CSS and JavaScript in `site/`; there is no build step. `.github/workflows/pages.yml` copies it,
+adds the SVG illustrations from `docs/assets/` and writes the repository name into every link (`OWNER/REPO` in
+the HTML files is replaced by `$GITHUB_REPOSITORY` during the workflow, so nothing needs editing in `site/`).
+
+1. Push to `main`. The workflow runs when `site/**` or `docs/assets/**` change, and can also be started by hand
+   (Actions -> Pages -> Run workflow).
+2. One time only, an owner must set **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**
+   (`gh api -X POST repos/$SLUG/pages -f build_type=workflow` does the same; ignore "already exists").
+3. Open `https://<owner>.github.io/<repo>/` and check: the hero picture loads, the "See what gets filled" boxes
+   change the bars, the FAQ opens, the Download buttons open the latest release, `/nonsense` shows the 404 page.
+4. Do not claim the site is live until the workflow run is green.

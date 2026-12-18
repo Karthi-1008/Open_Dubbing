@@ -1,6 +1,7 @@
 """Command-line interface (same engine as the app), handy for scripting and testing.
 
     python -m open_dubbing --cli ORIGINAL DUB [-o FOLDER]
+    python -m open_dubbing --cli verify RESULT [--original ORIGINAL] [--deep]
 """
 from __future__ import annotations
 
@@ -10,10 +11,40 @@ import sys
 import time
 
 from . import __version__
-from .engine import Cancelled, CancelToken, OpenDubbingError, JobOptions, run_job
+from .engine import Cancelled, CancelToken, JobOptions, OpenDubbingError, Tools, run_job, verify
+
+
+def verify_main(argv) -> int:
+    """``verify RESULT [--original ORIGINAL]``: check a finished video (file, picture, sound, sync estimate)."""
+    ap = argparse.ArgumentParser(prog="open-dubbing verify",
+                                 description="Check a finished video: file, picture, sound and an estimate of "
+                                             "the dub's timing against the original.")
+    ap.add_argument("result", help="the finished video to check")
+    ap.add_argument("--original", help="the original video; enables the sync estimate")
+    ap.add_argument("--deep", action="store_true", help="decode every frame (slower, finds more)")
+    a = ap.parse_args(argv)
+    tty = sys.stdout.isatty()
+
+    def on_progress(x, label):
+        line = f"{label:<32} {x * 100:5.1f}%"
+        print(("\r" + line.ljust(60)) if tty else line, end="" if tty else "\n", flush=True)
+
+    try:
+        report = verify(Tools.discover(), a.result, reference=a.original, deep=a.deep, on_progress=on_progress)
+    except KeyboardInterrupt:
+        print("\ncancelled")
+        return 130
+    except OpenDubbingError as e:
+        print(f"\nERROR: {e.message}")
+        return 1
+    print("\n" + report.to_text())
+    return {"pass": 0, "warn": 0, "fail": 2}[report.verdict]
 
 
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "verify":
+        return verify_main(argv[1:])
     ap = argparse.ArgumentParser(prog="open-dubbing", description="Put a dub's audio onto the full uncut "
                                  "original video, filling every missing part with the original audio.")
     ap.add_argument("original", help="the complete, uncut video (with its original audio)")

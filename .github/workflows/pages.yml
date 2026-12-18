@@ -1,0 +1,52 @@
+# Publishes the website in site/ to GitHub Pages.
+# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/assets/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/assets
+          cp -r site/. _site/
+          # the illustrations are shared with the README; they are not stored twice
+          cp docs/assets/banner.svg docs/assets/logo.svg docs/assets/timeline.svg docs/assets/app-preview.svg _site/assets/
+          cp docs/assets/logo.svg _site/favicon.svg
+          # fill in the repository name used in every link
+          sed -i "s#OWNER/REPO#${GITHUB_REPOSITORY}#g" _site/*.html
+          touch _site/.nojekyll
+          test -f _site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

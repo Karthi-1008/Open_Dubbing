@@ -112,6 +112,25 @@ of the truth.
 * Free disk space is estimated before starting:
   `(original + 1.05 × dub duration) × 48000 × channels × 2 bytes + 1.02 × original size + 200 MB`.
 
+## Verify
+
+`engine/verify.py` reads a finished video and reports; it never writes anything and never changes the matching.
+
+* **File**: `ffprobe` (tracks, language tag, length). **Picture**: the first video stream is decoded to `null` and the
+  decoder's messages are counted (`-skip_frame nokey` for the quick check, every frame with `deep`).
+* **Audio**: the first audio track is read as 8 kHz mono and reduced to a loudness value every 50 ms (a few hundred
+  KB for a whole film). Digital silence (below -80 dB) of 1.5 s or more away from the first and last 3 s is a
+  possible dropout; more than 0.2 % of samples near full scale is possible clipping. The decoded length is compared
+  with the file length (warn above 0.4 s, fail above 2 s).
+* **Scene matching** (only right after a job): the picture-match score of every dub piece; below 0.65 is flagged.
+* **Lip sync (estimate)**: with the original as reference, every 60 s a 20 s window of the finished video's
+  loudness is slid over the original's loudness within +-1.5 s, and the best normalised correlation is kept. A window
+  counts only if the correlation is at least 0.5 (otherwise "not measured"); it is in sync if the offset is within
+  +-100 ms. With the job's alignment at hand only windows mostly inside dubbed parts are used (the original-audio parts
+  are in sync by construction). Fewer than 3 conclusive windows -> "not measured". Dialogue-only films often end up
+  there, because speech in two languages does not correlate. This is **not** a lip-movement analysis.
+* The score (0-100) is `100 - 40 per failed check - 12 per warning`, used only for the gauge. Constants are at the top of the file.
+
 ## Tests
 
 | File | Covers |
@@ -120,7 +139,8 @@ of the truth.
 | `tests/test_audio.py` | output planning, mixing and cross-fades, clipping, level matching |
 | `tests/test_helpers.py` | file naming, progress monotonicity, formatting |
 | `tests/test_end_to_end.py` | full jobs on generated films (cut dub; PAL + letterboxed dub), output checked second by second against the known truth; cancel; error cases; CLI |
-| `tests/test_gui.py` | the window offscreen: every progress state, bad files, a full job and a cancel through the UI |
+| `tests/test_verify.py` | loudness maths, silence runs, sync estimate on synthetic envelopes (no ffmpeg), report text and score; a real result checked end to end |
+| `tests/test_gui.py` | the window offscreen: every progress state, bad files, a full job and a cancel through the UI, the report window, confetti, the result buttons |
 
 `python -m open_dubbing --self-test` runs the same kind of end-to-end check inside the installed app, so a built exe can prove
 itself on the user's machine.

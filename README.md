@@ -17,7 +17,7 @@
 ![FFmpeg LGPL](https://img.shields.io/badge/FFmpeg-LGPL-007808?style=flat-square&logo=ffmpeg&logoColor=white)
 [![MIT](https://img.shields.io/badge/license-MIT-F472B6?style=flat-square)](LICENSE)
 
-**[Get it](#-get-it) · [How it works](#-how-it-works) · [Features](#-features) · [FAQ](#-faq) · [Build it yourself](#-build-it-yourself)**
+**[Get it](#-get-it) · [How it works](#-how-it-works) · [Verify](#-check-the-result) · [Features](#-features) · [FAQ](#-faq) · [Build it yourself](#-build-it-yourself) · [Website](https://karthi-1008.github.io/Open_Dubbing/)**
 
 </div>
 
@@ -51,7 +51,7 @@ every part the dub doesn't have keeps the **original audio, exactly as it was**.
 | **3. Drop two videos** | **Original** on the left, **dubbed** on the right (or click a box to browse). Dropping both onto the window at once works too. |
 | **4. Press Start** | Watch the bar. When it turns green, press **Show in folder**. |
 
-The result is saved as `<original name> - Tamil.mkv`. The language word comes from the dub's audio tag; with no tag it
+The result is saved as `<original name> - Tamil.mkv`. Then press **Verify** to check it. The language word comes from the dub's audio tag; with no tag it
 says `Dubbed`.
 
 > [!TIP]
@@ -103,6 +103,30 @@ flowchart LR
    joins and matched loudness. The **picture is copied, not re-encoded**.
 
 Details, constants and the tests behind them: [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
+
+<br>
+
+## ✅ Check the result
+
+After a job, press **Verify** (or `Ctrl` + `Shift` + `V`). Open Dubbing reads the finished video and shows a report with a score, a strip of the whole film (violet = dub audio, cyan = original audio, ticks = places to look at) and one row per check. Nothing is saved or changed. **Check a video…** in the footer does the same for any video file; if an original is in the left box it is used as the reference.
+
+| Check | What it looks at |
+|---|---|
+| **File** | video and audio tracks, language tag, length |
+| **Picture** | decodes the picture and counts errors (key frames; every frame with `--deep`) |
+| **Audio** | digital-silence dropouts, clipping |
+| **Picture and sound together** | do they end together, do the tracks start together |
+| **Scene matching** | how confident the picture matching was for every dub piece (after a job) |
+| **Lip sync (estimate)** | compares the timing of music and effects in the dubbed parts with the original's, every minute, within ±1.5 s |
+
+> [!IMPORTANT]
+> The sync figure is an **estimate from sound patterns, not from the lips**. Dialogue-only scenes may be "not measured"; the report says so instead of guessing.
+
+From the command line:
+
+```bash
+python -m open_dubbing --cli verify RESULT.mkv --original ORIGINAL.mkv   # add --deep to decode every frame
+```
 
 <br>
 
@@ -165,7 +189,7 @@ Inputs are never modified. Output is written to a temporary file first. Cancel o
 <td valign="top">
 
 ### ⌨️ Comfortable
-Drop anywhere, swap button, keyboard shortcuts, the percentage in the window title, and the PC stays awake while it works.
+Drop anywhere, swap button, shortcuts, a confetti burst at the finish, **Show in folder · Play · Verify · Copy · New** buttons, the percentage in the window title, and the PC stays awake while it works.
 
 </td>
 </tr>
@@ -180,6 +204,7 @@ Drop anywhere, swap button, keyboard shortcuts, the percentage in the window tit
 | Stop the running job (asks first) | `Esc` |
 | Choose a file in a focused box | `Enter` or `Space` |
 | Remove the file from a focused box | `Delete` |
+| Verify the result, or check any video | `Ctrl` + `Shift` + `V` |
 | Swap original and dub | click the round button between the boxes |
 | Add both at once | drop two files on the window: the larger one becomes the original |
 
@@ -243,6 +268,15 @@ film it replaced simply keeps its original audio.
 <br>
 
 No. Open Dubbing has no network code and works offline.
+
+</details>
+
+<details>
+<summary><b>My dub file has several language tracks. Can all be filled?</b></summary>
+
+<br>
+
+Not yet. Only the **first audio track** of the dub is used. Run it once per language, with one dub file each.
 
 </details>
 
@@ -321,13 +355,14 @@ Step-by-step publishing guide: [`AGENT_INSTRUCTIONS.md`](AGENT_INSTRUCTIONS.md).
 <br>
 
 ```text
-src/open_dubbing/engine/    matching and audio engine (no UI): features, align, audio, pipeline
-src/open_dubbing/gui/       the window: custom-painted widgets, worker threads, theme
+src/open_dubbing/engine/    matching and audio engine (no UI): features, align, audio, pipeline, verify
+src/open_dubbing/gui/       the window: custom-painted widgets, report window, confetti, worker threads, theme
 src/open_dubbing/cli.py     command line            src/open_dubbing/selftest.py   generated-film self-test
 tests/                 unit, end-to-end and window tests
 packaging/             PyInstaller spec, version info, icon
 scripts/               Windows build helpers (FFmpeg download, build, icon)
 docs/                  technical notes and the illustrations used in this README
+site/                  the GitHub Pages website (plain HTML, CSS and JavaScript)
 .github/workflows/     CI and the release builder
 ```
 
@@ -337,6 +372,8 @@ docs/                  technical notes and the illustrations used in this README
 
 ## 💡 Ideas (not promises)
 
+- [ ] Several dub languages in one run, with a track picker
+- [ ] A real lip-movement check (the current sync figure is an estimate from sound)
 - [ ] Code-signed builds, so SmartScreen stays quiet
 - [ ] A queue for several films at once
 - [ ] Choosing the audio codec in the window

@@ -6,8 +6,8 @@ import traceback
 
 from PySide6.QtCore import QObject, QRunnable, QThread, Signal
 
-from ..engine import (Cancelled, CancelToken, OpenDubbingError, JobOptions, JobResult, MediaInfo, ProgressUpdate,
-                      Tools, probe, run_job)
+from ..engine import (Cancelled, CancelToken, JobOptions, JobResult, MediaInfo, OpenDubbingError, ProgressUpdate,
+                      Tools, VerifyReport, probe, run_job, verify)
 
 
 class ProbeHub(QObject):
@@ -85,3 +85,41 @@ class JobThread(QThread):
         else:
             self.succeeded.emit(result)
 
+
+class VerifyThread(QThread):
+    """Runs the result check (file, picture, sound, sync estimate) off the UI thread. Writes nothing to disk."""
+
+    progressed = Signal(float, str)        # fraction 0..1, what is being done
+    succeeded = Signal(object)             # VerifyReport
+    failed = Signal(str)                   # message
+    cancelled = Signal()
+
+    def __init__(self, tools: Tools, path: str, reference: str = "", alignment=None, deep: bool = False,
+                 parent=None):
+        super().__init__(parent)
+        self.tools, self.path, self.reference = tools, path, reference
+        self.alignment, self.deep = alignment, deep
+        self.token = CancelToken()
+
+    def cancel(self):
+        self.token.cancel()
+
+    def run(self):
+        try:
+            report: VerifyReport = verify(self.tools, self.path, reference=self.reference or None,
+                                          alignment=self.alignment, deep=self.deep, token=self.token,
+                                          on_progress=lambda x, label: self.progressed.emit(x, label))
+        except Cancelled:
+            self.cancelled.emit()
+        except OpenDubbingError as e:
+            if self.token.cancelled:
+                self.cancelled.emit()
+            else:
+                self.failed.emit(e.message)
+        except Exception as e:  # pragma: no cover - defensive
+            if self.token.cancelled:
+                self.cancelled.emit()
+            else:
+                self.failed.emit(f"The check stopped unexpectedly ({type(e).__name__}: {e}).")
+        else:
+            self.succeeded.emit(report)

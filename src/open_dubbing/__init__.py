@@ -5,7 +5,7 @@ credits) is filled with the original audio, and the dub audio is placed in sync
 everywhere else.
 """
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 APP_NAME = "Open Dubbing"
 APP_SLUG = "OpenDubbing"          # used for file names (exe, zip), where a space is unwelcome
 APP_ID = "OpenDubbing.OpenDubbing.Desktop.1"

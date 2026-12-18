@@ -4,16 +4,19 @@ from __future__ import annotations
 import os
 from typing import List, Optional
 
-from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QThreadPool, QUrl
+from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QThreadPool, QTimer, QUrl
 from PySide6.QtGui import (QCloseEvent, QColor, QDesktopServices, QFont, QKeySequence, QPainter, QPen,
                            QRadialGradient, QShortcut)
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QMessageBox, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+                               QSizePolicy, QVBoxLayout, QWidget)
 
 from .. import APP_NAME, __version__
-from ..engine import JobOptions, JobResult, MediaInfo, ProgressUpdate, Tools, ToolsMissing
+from ..engine import VIDEO_EXTENSIONS, JobOptions, JobResult, MediaInfo, ProgressUpdate, Tools, ToolsMissing
 from . import icons, theme, winutil
+from .fx import Confetti
+from .report import ReportDialog
 from .widgets import ActionButton, Connector, DropZone, GlowProgress, PillButton, SaveToBar, StepBar
-from .worker import JobThread, ProbeHub, ProbeTask
+from .worker import JobThread, ProbeHub, ProbeTask, VerifyThread
 
 
 class _Header(QWidget):
@@ -77,6 +80,10 @@ class MainWindow(QWidget):
         self._faded_in = False
         self.job: Optional[JobThread] = None
         self.last_output = ""
+        self._last_result: Optional[JobResult] = None
+        self._last_original = ""
+        self.vthread: Optional[VerifyThread] = None
+        self.report_dialog: Optional[ReportDialog] = None
         self.pool = QThreadPool.globalInstance()
         self.hub = ProbeHub(self)
         self.hub.done.connect(self._probed)
@@ -90,13 +97,30 @@ class MainWindow(QWidget):
         self.swap_btn = Connector()
         self.save_bar = SaveToBar()
         self.button = ActionButton()
-        self.play_btn = PillButton("Play video", icons.play, theme.GREEN)
-        self.new_btn = PillButton("New video", icons.plus, theme.CYAN)
-        w = max(self.play_btn.width(), self.new_btn.width())     # same width: the main button stays centred
-        self.play_btn.setFixedWidth(w)
-        self.new_btn.setFixedWidth(w)
-        self.play_btn.setVisible(False)
-        self.new_btn.setVisible(False)
+        self.play_btn = PillButton("Play", icons.play, theme.GREEN)
+        self.verify_btn = PillButton("Verify", icons.verify, theme.PINK)
+        self.copy_btn = PillButton("Copy", icons.copy, theme.VIOLET)
+        self.new_btn = PillButton("New", icons.plus, theme.CYAN)
+        self._result_btns = (self.play_btn, self.verify_btn, self.copy_btn, self.new_btn)
+        w = max(b.width() for b in self._result_btns)            # same width: the main button stays centred
+        for b in self._result_btns:
+            b.setFixedWidth(w)
+            b.setVisible(False)
+        self.play_btn.setToolTip("Play the finished video in your default player")
+        self.verify_btn.setToolTip("Check the finished video: file, picture, sound and an estimate of the sync "
+                                   "(Ctrl+Shift+V)")
+        self.copy_btn.setToolTip("Copy the path of the finished video")
+        self.new_btn.setToolTip("Start another video")
+        self.check_link = QPushButton("Check a video…")
+        self.check_link.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.check_link.setFlat(True)
+        self.check_link.setToolTip("Check any video: file, picture and sound.\n"
+                                   "If the original is in the left box it is used to estimate the sync.")
+        self.check_link.setStyleSheet(
+            f"QPushButton {{ color: {theme.MUTED.name()}; font-size: 11px; border: none; padding: 2px 8px; "
+            f"background: transparent; }} QPushButton:hover {{ color: {theme.TEXT.name()}; }} "
+            f"QPushButton:focus {{ color: {theme.CYAN.name()}; }}")
+        self._confetti = Confetti(self)
         self.progress = GlowProgress()
         self.privacy_label = QLabel("Works offline  ·  your videos never leave this PC")
         self.privacy_label.setStyleSheet(f"color: {theme.DIM.name()}; font-size: 11px;")
@@ -133,7 +157,9 @@ class MainWindow(QWidget):
         btn_row.setSpacing(14)
         btn_row.addStretch(1)
         btn_row.addWidget(self.play_btn)
+        btn_row.addWidget(self.verify_btn)
         btn_row.addWidget(self.button)
+        btn_row.addWidget(self.copy_btn)
         btn_row.addWidget(self.new_btn)
         btn_row.addStretch(1)
         root.addLayout(btn_row)
@@ -151,6 +177,7 @@ class MainWindow(QWidget):
         foot = QHBoxLayout()
         foot.addWidget(self.privacy_label)
         foot.addStretch(1)
+        foot.addWidget(self.check_link)
         foot.addWidget(self.version_label)
         root.addLayout(foot)
 
@@ -165,11 +192,15 @@ class MainWindow(QWidget):
         self.save_bar.folderChanged.connect(self._folder_picked)
         self.button.clicked.connect(self._on_button)
         self.play_btn.clicked.connect(self._play)
+        self.verify_btn.clicked.connect(self._verify_result)
+        self.copy_btn.clicked.connect(self._copy_path)
         self.new_btn.clicked.connect(self._new_job)
+        self.check_link.clicked.connect(self._check_any)
 
         # keyboard shortcuts: Ctrl+O adds the next missing video, Ctrl+Enter starts, Esc stops
         for seq, fn in (("Ctrl+O", self._browse_next), ("Ctrl+Return", self._shortcut_start),
-                        ("Ctrl+Enter", self._shortcut_start), ("Esc", self._shortcut_stop)):
+                        ("Ctrl+Enter", self._shortcut_start), ("Esc", self._shortcut_stop),
+                        ("Ctrl+Shift+V", self._shortcut_verify)):
             sc = QShortcut(QKeySequence(seq), self)
             sc.activated.connect(fn)
 
@@ -332,6 +363,7 @@ class MainWindow(QWidget):
         if self._folder_auto:
             self.save_bar.set_folder("")
         self.last_output = ""
+        self._last_result = None
         self.progress.reset()
         self._refresh()
 
@@ -359,8 +391,8 @@ class MainWindow(QWidget):
         return lv
 
     def _set_result_actions(self, on: bool):
-        self.play_btn.setVisible(on)
-        self.new_btn.setVisible(on)
+        for b in self._result_btns:
+            b.setVisible(on)
 
     def _refresh(self):
         busy = self.running
@@ -369,6 +401,7 @@ class MainWindow(QWidget):
             z.set_interactive(not busy)
         self.swap_btn.set_interactive(not busy)
         self.save_bar.set_interactive(not busy)
+        self.check_link.setEnabled(not busy and self.vthread is None)
         if busy:
             return
         if self.progress.state == "done" and self.last_output:
@@ -417,6 +450,14 @@ class MainWindow(QWidget):
     def _shortcut_stop(self):
         if self.running:
             self._ask_cancel()
+
+    def _shortcut_verify(self):
+        if self.running:
+            return
+        if self.last_output and self.progress.state == "done":
+            self._verify_result()
+        else:
+            self._check_any()
 
     # ================================================================ job
     def _on_button(self):
@@ -467,8 +508,12 @@ class MainWindow(QWidget):
 
     def _on_success(self, r: JobResult):
         self.last_output = r.output_path
+        self._last_result = r
+        self._last_original = self.orig_zone.path
         self.progress.finish(f"Saved as  {os.path.basename(r.output_path)}")
         QApplication.alert(self)
+        c = self.button.mapTo(self, self.button.rect().center())
+        self._confetti.burst(QPointF(c))
 
     def _on_failed(self, message: str, details: str):
         self.progress.fail(message)
@@ -497,6 +542,61 @@ class MainWindow(QWidget):
         if self.last_output and os.path.exists(self.last_output):
             QDesktopServices.openUrl(QUrl.fromLocalFile(self.last_output))
 
+    def _copy_path(self):
+        if self.last_output:
+            QApplication.clipboard().setText(os.path.normpath(self.last_output))
+            self.copy_btn.setText("Copied")
+            QTimer.singleShot(1600, lambda: self.copy_btn.setText("Copy"))
+
+    # ================================================================ verify
+    def _verify_result(self):
+        """'Verify' after a job: checks the finished video, using the job's own alignment for the sync estimate."""
+        if self.running or not self.last_output or not os.path.exists(self.last_output):
+            return
+        ref = self._last_original if self._last_original and os.path.isfile(self._last_original) else ""
+        self._run_verify(self.last_output, ref, self._last_result.alignment if self._last_result else None)
+
+    def _check_any(self):
+        """'Check a video…': verify any video file. The original in the left box, if any, serves as reference."""
+        if self.running or self.tools is None:
+            return
+        pattern = " ".join("*" + x for x in VIDEO_EXTENSIONS)
+        start = self.save_bar.folder or (os.path.dirname(self.orig_zone.path) if self.orig_zone.path else "")
+        path, _ = QFileDialog.getOpenFileName(self, "Choose the video to check", start,
+                                              f"Videos ({pattern});;All files (*)")
+        if not path:
+            return
+        path = os.path.normpath(path)
+        ref = self.orig_zone.path if self.orig_zone.ready and self.orig_zone.path else ""
+        if ref and os.path.normcase(os.path.abspath(ref)) == os.path.normcase(os.path.abspath(path)):
+            ref = ""
+        self._run_verify(path, ref, None)
+
+    def _run_verify(self, path: str, reference: str, alignment):
+        if self.tools is None or self.vthread is not None:
+            return
+        dlg = ReportDialog(path, self)
+        th = VerifyThread(self.tools, path, reference, alignment, parent=self)
+        th.progressed.connect(dlg.set_progress)
+        th.succeeded.connect(dlg.set_report)
+        th.failed.connect(dlg.set_failed)
+        dlg.cancelRequested.connect(th.cancel)
+        th.finished.connect(self._verify_finished)
+        self.vthread, self.report_dialog = th, dlg
+        self.verify_btn.setEnabled(False)
+        self.check_link.setEnabled(False)
+        winutil.keep_awake(True)
+        th.start()
+        dlg.show()
+
+    def _verify_finished(self):
+        winutil.keep_awake(False)
+        if self.vthread is not None:
+            self.vthread.deleteLater()
+        self.vthread = None
+        self.verify_btn.setEnabled(True)
+        self.check_link.setEnabled(not self.running)
+
     # ================================================================ close
     def closeEvent(self, e: QCloseEvent):
         if self.running:
@@ -505,6 +605,11 @@ class MainWindow(QWidget):
                 return
             if self.job is not None:
                 self.job.wait(15000)
+        if self.vthread is not None:
+            self.vthread.cancel()
+            self.vthread.wait(15000)
+        if self.report_dialog is not None:
+            self.report_dialog.close()
         winutil.keep_awake(False)
         e.accept()
 

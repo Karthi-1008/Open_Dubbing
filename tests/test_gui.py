@@ -146,3 +146,60 @@ def test_cancel_through_the_window(qapp, window, tools, tmp_path, monkeypatch):
     assert pump(qapp, lambda: not window.running, 60)
     assert window.progress.state == "cancelled"
     assert os.listdir(out) == []
+
+
+def _sample_report():
+    from open_dubbing.engine.verify import FAIL, OK, SKIP, WARN, Check, Marker, VerifyReport
+    checks = [Check("file", "File", OK, "1 video and 1 audio track(s), 2:00 long", ["Video: mpeg4"]),
+              Check("picture", "Picture", OK, "The key frames decoded without errors."),
+              Check("audio", "Audio", WARN, "Something in the sound looks odd.", ["One stretch of silence."]),
+              Check("length", "Picture and sound together", FAIL, "The sound is 3.0 s shorter than the file."),
+              Check("sync", "Lip sync (estimate)", SKIP, "Too little music or effects in common.")]
+    return VerifyReport("film - Tamil.mkv", 120.0, checks, [Marker(42.0, "Digital silence for 2.0 s", "warn")],
+                        [(0.0, 20.0, "original"), (20.0, 90.0, "dub"), (90.0, 120.0, "original")], 48)
+
+
+def test_report_window_shows_progress_then_report(qapp, window):
+    from open_dubbing.gui.report import ReportDialog
+    dlg = ReportDialog("film - Tamil.mkv", window)
+    dlg.show()
+    dlg.set_progress(0.4, "Listening to the sound")
+    pump(qapp, timeout=0.1)
+    assert not dlg.grab().isNull()
+    dlg.set_report(_sample_report())
+    pump(qapp, timeout=0.2)
+    assert dlg.title.text() == "Problems found"
+    assert dlg.copy_btn.isVisible() and not dlg.grab().isNull()
+    dlg.copy_btn.click()
+    assert "Problems found" in qapp.clipboard().text()
+    cancelled = []
+    dlg2 = ReportDialog("x.mkv", window)
+    dlg2.cancelRequested.connect(lambda: cancelled.append(1))
+    dlg2.show()
+    dlg2.close()
+    assert cancelled == [1]
+    dlg2.set_failed("The audio of this video could not be read.")
+    dlg.close()
+
+
+def test_confetti_burst_runs_and_ends(qapp, window):
+    from PySide6.QtCore import QPointF
+    c = window._confetti
+    c.burst(QPointF(300, 300), count=20)
+    assert c.isVisible()
+    pump(qapp, timeout=0.1)
+    window.grab()
+    c.DURATION = 0.05
+    assert pump(qapp, lambda: not c.isVisible(), timeout=1.5)
+
+
+def test_result_buttons_include_verify_and_copy(qapp, window):
+    window.last_output = os.path.abspath(__file__)
+    window._set_result_actions(True)
+    pump(qapp, timeout=0.1)
+    widths = {b.width() for b in window._result_btns}
+    assert len(widths) == 1
+    window.copy_btn.click()
+    assert qapp.clipboard().text() == os.path.normpath(window.last_output)
+    assert window.copy_btn.text() == "Copied"
+    window._set_result_actions(False)
