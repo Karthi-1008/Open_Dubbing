@@ -373,6 +373,8 @@ site/                  the GitHub Pages website (plain HTML, CSS and JavaScript)
 ## 💡 Ideas (not promises)
 
 - [ ] Several dub languages in one run, with a track picker
+- [ ] **Remix mode** (separate menu): keep the original's full-quality soundtrack (its music, effects and surround
+      channels) and swap in only the dub's dialogue, instead of replacing the whole mix
 - [ ] A real lip-movement check (the current sync figure is an estimate from sound)
 - [ ] Code-signed builds, so SmartScreen stays quiet
 - [ ] A queue for several films at once
