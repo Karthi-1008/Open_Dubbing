@@ -1,0 +1,5 @@
+# Exact versions used for the released exe. Bump them together and re-run the full tests.
+numpy==2.3.5
+PySide6-Essentials==6.10.2
+pyinstaller==6.16.0
+pytest==9.1.1

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Dubbing: fill a dub's gaps with the original audio</title>
+<meta name="description" content="A Windows app that puts a dub's audio onto the full, uncut original video and fills every missing part with the original audio. Matches by picture, works offline.">
+<meta name="theme-color" content="#0a0c13">
+<meta property="og:title" content="Open Dubbing">
+<meta property="og:description" content="Full, uncut film. Dubbed audio where the dub has it. Original audio where it doesn't.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.remove("no-js");</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="34" height="34"> Open Dubbing</a>
+    <nav class="main" aria-label="Main">
+      <a href="#try">Try it</a>
+      <a href="#how">How it works</a>
+      <a href="#verify">Verify</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a class="cta" href="#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============================================================ hero -->
+  <div class="wrap hero">
+    <span class="eyebrow">Windows app &nbsp;·&nbsp; offline &nbsp;·&nbsp; free</span>
+    <h1>The full film, <span class="grad">in the dub's voice.</span></h1>
+    <p class="lead">Drop in a complete, uncut video and a dubbed copy that has parts missing. Open Dubbing gives you the full film with the dubbed audio, and the original audio wherever the dub has gaps.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/OWNER/REPO/releases/latest">⬇ Download for Windows</a>
+      <a class="btn" href="https://github.com/OWNER/REPO">View on GitHub</a>
+    </div>
+    <ul class="facts">
+      <li>Two boxes, one button</li>
+      <li>Matches by picture, in any language</li>
+      <li>Video is copied, never re-encoded</li>
+      <li>Your videos never leave your PC</li>
+    </ul>
+    <div class="shot reveal">
+      <img src="assets/app-preview.svg" alt="Illustration of the Open Dubbing window: original video on the left, dubbed video on the right, a glowing progress bar at 62 percent" width="1200" height="800">
+    </div>
+    <p class="caption">Illustration of the app window while a job runs.</p>
+  </div>
+
+  <!-- ============================================================ playground -->
+  <section id="try">
+    <div class="wrap">
+      <div class="center">
+        <h2>See what gets filled</h2>
+        <p class="sub">Choose what your dub is missing. The result row shows where the dub's audio is used and where the original's takes over.</p>
+      </div>
+      <div class="card play reveal">
+        <form onsubmit="return false">
+          <fieldset>
+            <legend>The dub is missing…</legend>
+            <label class="check"><input type="checkbox" id="p-intro" checked> <span>The intro<small>First minutes cut off</small></span></label>
+            <label class="check"><input type="checkbox" id="p-cut" checked> <span>A censored scene<small>Cut out of the middle</small></span></label>
+            <label class="check"><input type="checkbox" id="p-credits"> <span>The end credits<small>Nothing after the last scene</small></span></label>
+          </fieldset>
+        </form>
+        <div>
+          <div class="rows">
+            <div><div class="row-label"><span>Original video</span><span>full, uncut</span></div>
+              <div class="bar" role="img" aria-label="Original video, complete"><div class="seg orig" style="flex-grow:100">original audio</div></div></div>
+            <div><div class="row-label"><span>Dubbed video</span><span id="dub-note">parts missing</span></div>
+              <div class="bar" id="bar-dub" role="img" aria-label="Dubbed video with gaps"></div></div>
+            <div><div class="row-label"><span><b>Result</b></span><span>full film</span></div>
+              <div class="bar" id="bar-out" role="img" aria-label="Result: dub audio with original audio in the gaps"></div></div>
+          </div>
+          <div class="legend"><span><i style="background:#8b5cf6"></i>Dub audio</span><span><i style="background:#22d3ee"></i>Original audio</span><span><i style="background:#2a3147"></i>Not in the dub</span></div>
+          <p class="out" id="p-out" aria-live="polite"></p>
+          <p class="caption" style="text-align:left">A simple model with made-up lengths, only to show the idea. The real app finds the pieces by comparing pictures.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ how -->
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">The two videos speak different languages, so Open Dubbing never compares the sound. It compares what you see.</p>
+      <ol class="steps">
+        <li><div><b>Fingerprint</b><span>Both videos are read once into tiny grey pictures, ten per second, using only the middle of the frame. Black bars, corner logos and burned-in subtitles are ignored.</span></div></li>
+        <li><div><b>Speed</b><span>A dub made from a 25 fps (PAL) master of a 23.976 fps film plays about 4 % faster. Open Dubbing detects that and stretches the dub audio back.</span></div></li>
+        <li><div><b>Match</b><span>Every piece of the dub is placed on the original, including "not in the original" for things that exist only in the dub, such as a censor card.</span></div></li>
+        <li><div><b>Exact cuts</b><span>Each join is snapped to the real picture cut, which keeps the dialogue in sync with the lips.</span></div></li>
+        <li><div><b>Mix and save</b><span>Dub audio where the dub has it, original audio everywhere else, with short cross-fades and matched loudness. The picture is copied, not re-encoded.</span></div></li>
+      </ol>
+      <div class="figure reveal"><img src="assets/timeline.svg" alt="Three timelines: the original, the dub with gaps, and the result in which the gaps are filled with original audio" width="1200" height="440"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ verify -->
+  <section id="verify">
+    <div class="wrap report">
+      <div>
+        <h2>Check the result</h2>
+        <p class="sub" style="margin-bottom:18px">After a job, press <b>Verify</b>. Open Dubbing reads the finished video and reports on it. Nothing is saved or changed.</p>
+        <ul style="color:var(--muted);padding-left:20px;margin:0 0 18px">
+          <li><b style="color:var(--text)">File:</b> tracks, language tag, length.</li>
+          <li><b style="color:var(--text)">Picture:</b> decoded for errors.</li>
+          <li><b style="color:var(--text)">Sound:</b> dropouts, clipping, and whether sound and picture end together.</li>
+          <li><b style="color:var(--text)">Sync estimate:</b> compares the timing of music and effects with the original's.</li>
+        </ul>
+        <div class="callout"><b>An estimate, not a lip reader.</b> The sync figure comes from sound patterns, so dialogue-only scenes can be "not measured". The report says so instead of guessing.</div>
+        <p style="margin-top:18px"><span class="badge">Also from the command line</span></p>
+        <pre class="code"><button class="btn small" data-copy="python -m open_dubbing --cli verify RESULT.mkv --original ORIGINAL.mkv">Copy</button>python -m open_dubbing --cli verify RESULT.mkv --original ORIGINAL.mkv</pre>
+      </div>
+      <div class="mock reveal" aria-label="Sample report">
+        <h3>Looks good</h3>
+        <p class="small">Sample report with made-up numbers</p>
+        <div class="gauge-wrap">
+          <svg width="150" height="110" viewBox="0 0 150 110" role="img" aria-label="Score 100 out of 100">
+            <path d="M 25 90 A 56 56 0 1 1 125 90" fill="none" stroke="#222839" stroke-width="12" stroke-linecap="round"/>
+            <path d="M 25 90 A 56 56 0 1 1 125 90" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round"/>
+            <text x="75" y="68" text-anchor="middle" font-size="32" font-weight="700" fill="#eef1f8">100</text>
+            <text x="75" y="86" text-anchor="middle" font-size="11" fill="#a3acc2">out of 100</text>
+          </svg>
+          <div style="color:var(--muted);font-size:14px">4 passed · 0 to look at · 0 failed · 0 not measured</div>
+        </div>
+        <div class="chk"><div class="d ok">✓</div><div>File<span>1 video and 1 audio track, 2:01:40 long</span></div></div>
+        <div class="chk"><div class="d ok">✓</div><div>Picture<span>The key frames decoded without errors.</span></div></div>
+        <div class="chk"><div class="d ok">✓</div><div>Audio and length<span>No dropouts. Picture and sound end together.</span></div></div>
+        <div class="chk"><div class="d ok">✓</div><div>Lip sync (estimate)<span>Dub timing agrees with the original's sound.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ features -->
+  <section id="features">
+    <div class="wrap">
+      <div class="center"><h2>Built to stay out of your way</h2><p class="sub">Small on purpose: two videos in, one video out.</p></div>
+      <div class="grid">
+        <div class="card reveal"><div class="ico">🖱️</div><h3>Simple by design</h3><p>Two drop boxes, an export folder, Start. A three-step indicator shows where you are.</p></div>
+        <div class="card reveal"><div class="ico">🎞️</div><h3>Matches by picture</h3><p>Works across languages and different audio, and handles PAL and film speed differences.</p></div>
+        <div class="card reveal"><div class="ico">🧩</div><h3>Gaps filled for you</h3><p>Trimmed intro, censored scenes, missing credits: all filled with the original audio.</p></div>
+        <div class="card reveal"><div class="ico">💾</div><h3>Quality kept</h3><p>The video stream is copied, never re-encoded. Subtitles, chapters and extra tracks stay.</p></div>
+        <div class="card reveal"><div class="ico">🪶</div><h3>Light on your PC</h3><p>Built for 8 GB of RAM. Audio lives on disk and is read in small blocks.</p></div>
+        <div class="card reveal"><div class="ico">🔒</div><h3>Private</h3><p>Works fully offline. Nothing is stored: no settings, no logs, no extra files.</p></div>
+        <div class="card reveal"><div class="ico">🛡️</div><h3>Safe</h3><p>Your inputs are never modified. If you cancel or something fails, everything it made is removed.</p></div>
+        <div class="card reveal"><div class="ico">🎉</div><h3>Little touches</h3><p>Swap button, drop anywhere, a finish-line confetti burst, and Show in folder, Play, Copy path and New buttons.</p></div>
+      </div>
+
+      <h3 style="margin:48px 0 14px">Shortcuts</h3>
+      <div class="card" style="padding:6px 10px">
+        <table>
+          <thead><tr><th scope="col">Do this</th><th scope="col">Keys or gesture</th></tr></thead>
+          <tbody>
+            <tr><td>Add the next missing video</td><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td></tr>
+            <tr><td>Start</td><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td></tr>
+            <tr><td>Stop the running job (asks first)</td><td><kbd>Esc</kbd></td></tr>
+            <tr><td>Verify the result, or check any video</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd></td></tr>
+            <tr><td>Add both videos at once</td><td>Drop two files on the window. The larger one becomes the original.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ download -->
+  <section id="download">
+    <div class="wrap">
+      <div class="center"><h2>Get it</h2><p class="sub">No installer, nothing to set up. FFmpeg is already inside.</p></div>
+      <ol class="steps">
+        <li><div><b>Download</b><span>Open the <a href="https://github.com/OWNER/REPO/releases/latest">latest release</a> and download <code>OpenDubbing-&lt;version&gt;-win64.exe</code>. Prefer a folder? Take the <code>-portable.zip</code>.</span></div></li>
+        <li><div><b>Double-click</b><span>Windows 10 or 11, 64-bit. You need free disk space in the export folder: about the size of the original video plus roughly 3 GB of temporary audio for a two-hour film.</span></div></li>
+        <li><div><b>Drop two videos, press Start</b><span>Original on the left, dubbed on the right. When the bar turns green, press <em>Show in folder</em>.</span></div></li>
+      </ol>
+      <div class="callout"><b>Windows SmartScreen</b> may say "Windows protected your PC" because the app is not code-signed. Choose <b>More info → Run anyway</b>. Every download has a checksum in <code>SHA256SUMS.txt</code> on the release page, and you can build the exe yourself from the source.</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ faq -->
+  <section id="faq">
+    <div class="wrap" style="max-width:820px">
+      <div class="center"><h2>Questions</h2></div>
+      <details><summary>It stopped with "These two videos don't seem to be the same film"</summary><p>The picture of the dub could not be found in the original. Check that you picked the right pair. A different edit of the film, or a copy that is zoomed or re-framed, may not match. Open Dubbing stops with a message instead of guessing.</p></details>
+      <details><summary>How long does it take?</summary><p>Most of the time goes into reading both videos once, so it depends on their length and your PC. The bar shows the step and the time left once it has enough data.</p></details>
+      <details><summary>Which languages work?</summary><p>Any. The language name in the output file comes from the dub's audio tag. The original can be in any language too.</p></details>
+      <details><summary>What file do I get?</summary><p>An MKV with the original picture, the dub's audio and the original's subtitles and chapters. Most players open MKV; VLC always does.</p></details>
+      <details><summary>The dub has a censor-board card. Is it in the result?</summary><p>No. Anything that exists only in the dub is dropped, because the picture always comes from the original. The part it replaced keeps its original audio.</p></details>
+      <details><summary>Does it upload my videos?</summary><p>No. Open Dubbing has no network code and works offline.</p></details>
+      <details><summary>Can one dub file with several language tracks be filled?</summary><p>Not yet. Only the first audio track of the dub is used. Run the app once per language with one dub file each. Choosing a track is on the ideas list.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>Open Dubbing is MIT-licensed. It bundles FFmpeg (LGPL), Qt for Python (LGPL), NumPy (BSD) and the Inter font (OFL).</div>
+    <div><a href="https://github.com/OWNER/REPO">GitHub</a> · <a href="https://github.com/OWNER/REPO/issues/new/choose">Report a problem</a> · <a href="https://github.com/OWNER/REPO/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></div>
+    <div style="flex-basis:100%">Please use Open Dubbing only with videos you have the right to use.</div>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

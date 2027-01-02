@@ -1,0 +1,46 @@
+name: Bug report
+description: Something went wrong or the result is not what you expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. Please do not attach the videos themselves (copyright, size). A few lines of text are enough.
+  - type: input
+    id: version
+    attributes:
+      label: Open Dubbing version
+      description: Shown at the bottom right of the window, or run `OpenDubbing.exe --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: What went wrong?
+      options:
+        - It stopped with an error message
+        - It finished, but some parts have the wrong audio
+        - It finished, but the voice is out of sync
+        - The window or progress bar looks or behaves wrong
+        - It would not start
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: What you did and what you saw. If a message box appeared, click "Show Details" and paste the text here.
+    validations:
+      required: true
+  - type: textarea
+    id: videos
+    attributes:
+      label: About the two videos
+      description: Length of each, file type (mkv/mp4), roughly what is missing from the dub (intro, cuts, credits), frame rate if you know it (23.976 or 25), your Windows version and RAM.
+  - type: textarea
+    id: report
+    attributes:
+      label: Self-test report (optional)
+      description: Run `OpenDubbing.exe --self-test --self-test-report report.txt` and paste report.txt.
+      render: text

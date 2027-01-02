@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="t d">
+  <title id="t">How the gaps are filled</title>
+  <desc id="d">Three timelines. The original film is complete. The dub lacks the intro, one censored scene and the credits, and starts with a card that only exists in the dub. The result is the original film where the dub's audio is used for the scenes it has and the original audio fills everything else.</desc>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#1B2140"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#4B557A" stroke-width="3"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8C95AB"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .lbl  { font-size: 17px; font-weight: 700; fill: #EEF1F8; }
+    .sub  { font-size: 13px; fill: #8C95AB; }
+    .blk  { font-size: 14px; font-weight: 600; fill: #FFFFFF; text-anchor: middle; }
+    .note { font-size: 13px; fill: #9AA3BA; }
+    .o  { fill: #0E4A5A; stroke: #22D3EE; stroke-width: 1.5; }
+    .d  { fill: #4C2F9E; stroke: #8B5CF6; stroke-width: 1.5; }
+    .f  { fill: #9D2F68; stroke: #F472B6; stroke-width: 1.5; }
+    .h  { fill: url(#hatch); stroke: #4B557A; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .link { stroke: #55608A; stroke-width: 1.5; stroke-dasharray: 4 5; fill: none; marker-end: url(#arr); }
+  </style>
+
+  <rect width="1200" height="440" rx="24" fill="#0F1220"/>
+  <rect x="1" y="1" width="1198" height="438" rx="23" fill="none" stroke="#2A3147" stroke-width="2"/>
+
+  <!-- row 1: original -->
+  <text class="lbl" x="34" y="84">Original</text>
+  <text class="sub" x="34" y="104">full and uncut</text>
+  <rect class="o" x="220" y="70" width="70" height="44" rx="8"/>
+  <rect class="o" x="290" y="70" width="270" height="44" rx="8"/>
+  <rect class="o" x="560" y="70" width="160" height="44" rx="8"/>
+  <rect class="o" x="720" y="70" width="290" height="44" rx="8"/>
+  <rect class="o" x="1010" y="70" width="130" height="44" rx="8"/>
+  <text class="blk" x="255" y="98">Intro</text>
+  <text class="blk" x="425" y="98">Scene</text>
+  <text class="blk" x="640" y="98">Censored</text>
+  <text class="blk" x="865" y="98">Scene</text>
+  <text class="blk" x="1075" y="98">Credits</text>
+
+  <!-- row 2: dub -->
+  <text class="lbl" x="34" y="214">Dub</text>
+  <text class="sub" x="34" y="234">trimmed, censored</text>
+  <rect class="h" x="220" y="190" width="44" height="44" rx="8"/>
+  <rect class="d" x="264" y="190" width="270" height="44" rx="8"/>
+  <rect class="d" x="534" y="190" width="290" height="44" rx="8"/>
+  <text class="blk" x="399" y="218">Scene</text>
+  <text class="blk" x="679" y="218">Scene</text>
+  <text class="note" x="220" y="256">card that exists only in the dub</text>
+  <text class="note" x="840" y="212">no intro</text>
+  <text class="note" x="840" y="230">no censored scene, no credits</text>
+
+  <!-- how the dub is placed on the original -->
+  <path class="link" d="M277 238 L303 304"/>
+  <path class="link" d="M572 238 L733 304"/>
+  <text class="note" x="500" y="287">found by matching the picture, frame by frame</text>
+
+  <!-- row 3: result -->
+  <text class="lbl" x="34" y="334">Result</text>
+  <text class="sub" x="34" y="354">your new video</text>
+  <rect class="f" x="220" y="310" width="70" height="44" rx="8"/>
+  <rect class="d" x="290" y="310" width="270" height="44" rx="8"/>
+  <rect class="f" x="560" y="310" width="160" height="44" rx="8"/>
+  <rect class="d" x="720" y="310" width="290" height="44" rx="8"/>
+  <rect class="f" x="1010" y="310" width="130" height="44" rx="8"/>
+  <text class="blk" x="255" y="338">Intro</text>
+  <text class="blk" x="425" y="338">Scene</text>
+  <text class="blk" x="640" y="338">Censored</text>
+  <text class="blk" x="865" y="338">Scene</text>
+  <text class="blk" x="1075" y="338">Credits</text>
+
+  <!-- legend -->
+  <rect x="220" y="392" width="20" height="14" rx="4" class="d"/>
+  <text class="note" x="248" y="404">dub audio</text>
+  <rect x="360" y="392" width="20" height="14" rx="4" class="f"/>
+  <text class="note" x="388" y="404">original audio, untouched</text>
+  <rect x="610" y="392" width="20" height="14" rx="4" class="h"/>
+  <text class="note" x="638" y="404">only in the dub: dropped (the picture always comes from the original)</text>
+</svg>
